@@ -17,6 +17,7 @@ from sqlalchemy import select
 from apagent.extraction.receipt import ExtractionError, detect_layout, extract_receipt
 from apagent.receipts.check import check_receipt
 from apagent.receipts.db import ProcessedReceipt, ReviewItem, session_factory
+from apagent.receipts.evolve import active_rules, decide_receipt, enabled_layouts
 from apagent.receipts.store import load_logistics_bills, load_shipping_notes
 from apagent.schemas import DocType, Document
 
@@ -71,9 +72,23 @@ def process_file(
     notes = load_shipping_notes()
     bills = load_logistics_bills()
     seen = _processed_as_documents(db_path)
-    result = check_receipt(receipt, notes, bills, seen)
-    reasons = list(result["reasons"])
-    decision = result["decision"]
+    detected = receipt.layout
+    enabled = enabled_layouts(db_path)
+    rules = [item["body"] for item in active_rules(db_path)]
+    if not detected or detected == "unknown":
+        decision = "review"
+        reasons = ["layout detection failed"]
+    elif detected not in enabled:
+        decision = "review"
+        reasons = [f"layout {detected} is not enabled"]
+    else:
+        result = check_receipt(receipt, notes, bills, seen)
+        reasons = list(result["reasons"])
+        decision = decide_receipt(
+            receipt, enabled=enabled, rules=rules, seen=seen
+        )
+        if decision != result["decision"] and not reasons:
+            reasons = [f"approved rule set decision to {decision}"]
 
     Session = session_factory(db_path)
     if decision == "pass":

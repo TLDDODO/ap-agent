@@ -92,6 +92,21 @@ class ActiveRule(Base):
     active: Mapped[bool] = mapped_column(Boolean, default=True)
 
 
+class ApprovedHistory(Base):
+    """Human or previously approved labels used as replay expected answers.
+
+    These are never filled from the checker's current decision.
+    """
+
+    __tablename__ = "approved_history"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    receipt_id: Mapped[str] = mapped_column(String(64), index=True)
+    expected_decision: Mapped[str] = mapped_column(String(16))
+    source: Mapped[str] = mapped_column(String(32))
+    created_on: Mapped[str] = mapped_column(String(32))
+
+
 def make_engine(db_path: Path | None = None):
     path = db_path or DEFAULT_DB
     path.parent.mkdir(parents=True, exist_ok=True)

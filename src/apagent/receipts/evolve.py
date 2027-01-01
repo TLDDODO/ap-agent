@@ -1,10 +1,13 @@
 """Self-evolution with human approval.
 
-A reviewer override is stored, turned into a regression case, and used to
-propose a template/rule. The proposal is replayed on ALL historical cases.
-It becomes pending approval only when old cases did not get worse, the new
+A reviewer override is stored, turned into a regression case labelled with
+the HUMAN decision, and used to propose a template or rule. Replay expected
+answers come only from those human labels and prior approved history —
+never from the checker's current output. The proposal becomes pending
+approval only when old labelled cases did not get worse, the new regression
 case is correct, and false accepts did not increase. It takes effect only
-after Approve. Rollback deactivates the rule.
+after approve_proposal, which the web Approve button calls. Rollback
+deactivates the rule.
 
 Safety rules and ground truth are never auto-modified.
 """
@@ -20,6 +23,7 @@ from sqlalchemy import select
 from apagent.receipts.check import check_receipt
 from apagent.receipts.db import (
     ActiveRule,
+    ApprovedHistory,
     OverrideRecord,
     Proposal,
     RegressionCase,
@@ -38,6 +42,10 @@ SAFETY_RULES = frozenset(
     }
 )
 
+# Layout A ships enabled. B and C stay in human review until an approved
+# template proposal turns them on.
+DEFAULT_ENABLED_LAYOUTS = frozenset({"A"})
+
 GROUND_TRUTH_DIR = Path(__file__).resolve().parent.parent.parent.parent / "eval" / "ground_truth"
 
 
@@ -52,6 +60,7 @@ def record_override(
     reason: str,
     *,
     db_path: Path | None = None,
+    layout: str | None = None,
 ) -> dict:
     Session = session_factory(db_path)
     with Session() as session:
@@ -67,7 +76,7 @@ def record_override(
         session.refresh(row)
         override_id = row.id
     case = generate_regression_case(override_id, db_path=db_path)
-    proposal = propose_from_override(override_id, db_path=db_path)
+    proposal = propose_from_override(override_id, db_path=db_path, layout=layout)
     return {"override_id": override_id, "regression_case": case, "proposal": proposal}
 
 
@@ -95,21 +104,38 @@ def generate_regression_case(override_id: int, *, db_path: Path | None = None) -
         }
 
 
-def propose_from_override(override_id: int, *, db_path: Path | None = None) -> dict:
+def propose_from_override(
+    override_id: int, *, db_path: Path | None = None, layout: str | None = None
+) -> dict:
     Session = session_factory(db_path)
     with Session() as session:
         override = session.get(OverrideRecord, override_id)
         if override is None:
             raise KeyError(override_id)
-        body = {
-            "kind": "rule",
-            "receipt_id": override.receipt_id,
-            "force_decision": override.override_decision,
-            "note": override.reason,
-            "safety_rules_untouched": sorted(SAFETY_RULES),
-        }
+        receipts = {doc.doc_id: doc for doc in load_receipts()}
+        receipt = receipts.get(override.receipt_id)
+        layout = layout or (receipt.layout if receipt is not None else None)
+        enabled = enabled_layouts(db_path)
+        if layout and layout not in enabled:
+            body = {
+                "kind": "template",
+                "enable_layout": layout,
+                "note": override.reason,
+                "source_receipt_id": override.receipt_id,
+                "safety_rules_untouched": sorted(SAFETY_RULES),
+            }
+            kind = "template"
+        else:
+            body = {
+                "kind": "rule",
+                "receipt_id": override.receipt_id,
+                "force_decision": override.override_decision,
+                "note": override.reason,
+                "safety_rules_untouched": sorted(SAFETY_RULES),
+            }
+            kind = "rule"
         proposal = Proposal(
-            kind="rule",
+            kind=kind,
             body_json=json.dumps(body, ensure_ascii=False),
             status="draft",
             created_on=_today(),
@@ -121,36 +147,96 @@ def propose_from_override(override_id: int, *, db_path: Path | None = None) -> d
     return evaluate_proposal(proposal_id, db_path=db_path)
 
 
-def _historical_cases() -> list[dict]:
+def enabled_layouts(db_path: Path | None = None) -> set[str]:
+    enabled = set(DEFAULT_ENABLED_LAYOUTS)
+    for rule in active_rules(db_path):
+        layout = rule["body"].get("enable_layout")
+        if layout:
+            enabled.add(str(layout))
+    return enabled
+
+
+def human_labels(db_path: Path | None = None) -> dict[str, str]:
+    """Expected decisions: approved history, then newer regression labels."""
+    labels: dict[str, str] = {}
+    Session = session_factory(db_path)
+    with Session() as session:
+        for row in session.scalars(select(ApprovedHistory)).all():
+            labels[row.receipt_id] = row.expected_decision
+        for row in session.scalars(select(RegressionCase)).all():
+            labels[row.receipt_id] = row.expected_decision
+    return labels
+
+
+def seed_approved_history(
+    labels: dict[str, str], *, db_path: Path | None = None, source: str = "approved"
+) -> None:
+    """Record prior approved history. Callers supply human/approved labels only."""
+    Session = session_factory(db_path)
+    with Session() as session:
+        for receipt_id, decision in labels.items():
+            session.add(
+                ApprovedHistory(
+                    receipt_id=receipt_id,
+                    expected_decision=decision,
+                    source=source,
+                    created_on=_today(),
+                )
+            )
+        session.commit()
+
+
+def _receipts_by_id() -> dict:
+    return {doc.doc_id: doc for doc in load_receipts()}
+
+
+def decide_receipt(
+    receipt,
+    *,
+    enabled: set[str],
+    rules: list[dict],
+    seen: list,
+) -> str:
+    """Apply layout gate, checker, then approved force-decision rules."""
+    layout = receipt.layout
+    if not layout or layout == "unknown":
+        return "review"
+    if layout not in enabled:
+        return "review"
     notes = load_shipping_notes()
     bills = load_logistics_bills()
-    receipts = load_receipts()
-    seen = []
-    cases = []
-    for receipt in receipts:
-        result = check_receipt(receipt, notes, bills, seen)
-        seen.append(receipt)
-        cases.append(
-            {
-                "receipt_id": receipt.doc_id,
-                "baseline": result["decision"],
-                "receipt": receipt,
-            }
-        )
-    return cases
-
-
-def _apply_rule(decision: str, receipt_id: str, rule: dict | None) -> str:
-    if not rule:
-        return decision
-    if rule.get("receipt_id") == receipt_id and rule.get("force_decision"):
-        return rule["force_decision"]
+    result = check_receipt(receipt, notes, bills, seen)
+    decision = result["decision"]
+    unsigned = not (receipt.signer or "").strip()
+    for rule in rules:
+        if rule.get("receipt_id") == receipt.doc_id and rule.get("force_decision"):
+            forced = rule["force_decision"]
+            if unsigned and forced == "pass":
+                return "review"
+            decision = forced
+    if unsigned:
+        return "review"
     return decision
 
 
-def _false_accepts(rows: list[tuple[str, str]]) -> int:
-    """A false accept is a pass where the expected decision is review."""
-    return sum(1 for expected, got in rows if expected == "review" and got == "pass")
+def _replay_all(enabled: set[str], rules: list[dict]) -> dict[str, str]:
+    receipts = load_receipts()
+    seen = []
+    out = {}
+    for receipt in receipts:
+        out[receipt.doc_id] = decide_receipt(
+            receipt, enabled=enabled, rules=rules, seen=seen
+        )
+        seen.append(receipt)
+    return out
+
+
+def _false_accepts(labels: dict[str, str], decisions: dict[str, str]) -> int:
+    return sum(
+        1
+        for receipt_id, expected in labels.items()
+        if expected == "review" and decisions.get(receipt_id) == "pass"
+    )
 
 
 def evaluate_proposal(proposal_id: int, *, db_path: Path | None = None) -> dict:
@@ -167,8 +253,9 @@ def evaluate_proposal(proposal_id: int, *, db_path: Path | None = None) -> dict:
         _store_eval(proposal_id, status, replay, db_path)
         return {"id": proposal_id, "status": status, "replay": replay}
 
-    receipts = {doc.doc_id: doc for doc in load_receipts()}
-    target_doc = receipts.get(rule.get("receipt_id") or "")
+    receipts = _receipts_by_id()
+    target_id = rule.get("receipt_id") or rule.get("source_receipt_id")
+    target_doc = receipts.get(target_id or "")
     if (
         target_doc is not None
         and not (target_doc.signer or "").strip()
@@ -179,53 +266,58 @@ def evaluate_proposal(proposal_id: int, *, db_path: Path | None = None) -> dict:
         _store_eval(proposal_id, status, replay, db_path)
         return {"id": proposal_id, "status": status, "replay": replay}
 
-    historical = _historical_cases()
+    labels = human_labels(db_path)
     Session = session_factory(db_path)
     with Session() as session:
         extras = session.scalars(select(RegressionCase)).all()
+    baseline_enabled = enabled_layouts(db_path)
+    baseline_rules = [item["body"] for item in active_rules(db_path)]
+    candidate_enabled = set(baseline_enabled)
+    candidate_rules = list(baseline_rules)
+    if rule.get("enable_layout"):
+        candidate_enabled.add(str(rule["enable_layout"]))
+    if rule.get("force_decision"):
+        candidate_rules.append(rule)
 
-    baseline_rows = []
-    candidate_rows = []
+    baseline = _replay_all(baseline_enabled, baseline_rules)
+    candidate = _replay_all(candidate_enabled, candidate_rules)
+
+    # Old labelled cases: approved history plus earlier regression labels.
+    old_ids = set(labels) - ({target_id} if target_id else set())
     old_worse = False
-    for case in historical:
-        expected = case["baseline"]
-        baseline_rows.append((expected, case["baseline"]))
-        candidate = _apply_rule(case["baseline"], case["receipt_id"], rule)
-        candidate_rows.append((expected, candidate))
-        if candidate != expected and case["receipt_id"] != rule.get("receipt_id"):
+    for receipt_id in old_ids:
+        expected = labels[receipt_id]
+        was_ok = baseline.get(receipt_id) == expected
+        now_ok = candidate.get(receipt_id) == expected
+        if was_ok and not now_ok:
             old_worse = True
+        if (not was_ok) and (not now_ok) and candidate.get(receipt_id) != baseline.get(receipt_id):
+            # A previously wrong labelled case that changes without becoming
+            # correct is treated as worse only when it newly false-accepts.
+            if expected == "review" and candidate.get(receipt_id) == "pass":
+                old_worse = True
 
     new_case_ok = True
-    target = rule.get("receipt_id")
-    wanted = rule.get("force_decision")
-    if target and wanted:
-        got = _apply_rule(
-            next(c["baseline"] for c in historical if c["receipt_id"] == target),
-            target,
-            rule,
-        )
-        new_case_ok = got == wanted
+    if target_id and target_id in labels:
+        new_case_ok = candidate.get(target_id) == labels[target_id]
+    elif extras:
+        latest = extras[-1]
+        new_case_ok = candidate.get(latest.receipt_id) == latest.expected_decision
 
-    for extra in extras:
-        baseline = next(
-            (c["baseline"] for c in historical if c["receipt_id"] == extra.receipt_id),
-            "review",
-        )
-        candidate = _apply_rule(baseline, extra.receipt_id, rule)
-        if extra.receipt_id == target:
-            new_case_ok = new_case_ok and candidate == extra.expected_decision
-
-    base_fa = _false_accepts(baseline_rows)
-    cand_fa = _false_accepts(candidate_rows)
+    base_fa = _false_accepts(labels, baseline)
+    cand_fa = _false_accepts(labels, candidate)
     fa_increased = cand_fa > base_fa
 
     replay = {
-        "historical_cases": len(historical),
+        "historical_cases": len(load_receipts()),
+        "regression_cases": len(extras),
+        "labelled_cases": len(labels),
         "old_cases_worse": old_worse,
         "new_case_correct": new_case_ok,
         "false_accepts_before": base_fa,
         "false_accepts_after": cand_fa,
         "false_accepts_increased": fa_increased,
+        "expected_source": "human regression labels and prior approved history",
     }
     if (not old_worse) and new_case_ok and (not fa_increased):
         status = "pending_approval"
@@ -245,6 +337,7 @@ def _store_eval(proposal_id: int, status: str, replay: dict, db_path: Path | Non
 
 
 def approve_proposal(proposal_id: int, *, db_path: Path | None = None) -> dict:
+    """Activate a pending proposal. This is the only production activation path."""
     Session = session_factory(db_path)
     with Session() as session:
         proposal = session.get(Proposal, proposal_id)
@@ -257,7 +350,10 @@ def approve_proposal(proposal_id: int, *, db_path: Path | None = None) -> dict:
         )
         proposal.status = "approved"
         session.commit()
-        return {"id": proposal.id, "status": "approved"}
+    # After approval, current human labels become prior approved history.
+    labels = human_labels(db_path)
+    seed_approved_history(labels, db_path=db_path, source="approved")
+    return {"id": proposal_id, "status": "approved"}
 
 
 def rollback_proposal(proposal_id: int, *, db_path: Path | None = None) -> dict:
