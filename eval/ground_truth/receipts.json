@@ -1,0 +1,302 @@
+[
+  {
+    "receipt_id": "DR-A-01",
+    "shipping_note_id": "SN-A-01",
+    "layout": "A",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "陈予安",
+    "pdf": "data/receipts/pdf/DR-A-01.pdf",
+    "png": "data/receipts/png/DR-A-01.png"
+  },
+  {
+    "receipt_id": "DR-A-02",
+    "shipping_note_id": "SN-A-02",
+    "layout": "A",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "赵晚晴",
+    "pdf": "data/receipts/pdf/DR-A-02.pdf",
+    "png": "data/receipts/png/DR-A-02.png"
+  },
+  {
+    "receipt_id": "DR-A-03",
+    "shipping_note_id": "SN-A-03",
+    "layout": "A",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "吴启明",
+    "pdf": "data/receipts/pdf/DR-A-03.pdf",
+    "png": "data/receipts/png/DR-A-03.png"
+  },
+  {
+    "receipt_id": "DR-A-04",
+    "shipping_note_id": "SN-A-04",
+    "layout": "A",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "孙嘉树",
+    "pdf": "data/receipts/pdf/DR-A-04.pdf",
+    "png": "data/receipts/png/DR-A-04.png"
+  },
+  {
+    "receipt_id": "DR-A-05",
+    "shipping_note_id": "SN-A-05",
+    "layout": "A",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "郑南星",
+    "pdf": "data/receipts/pdf/DR-A-05.pdf",
+    "png": "data/receipts/png/DR-A-05.png"
+  },
+  {
+    "receipt_id": "DR-A-06",
+    "shipping_note_id": "SN-A-06",
+    "layout": "A",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "陈予安",
+    "pdf": "data/receipts/pdf/DR-A-06.pdf",
+    "png": "data/receipts/png/DR-A-06.png"
+  },
+  {
+    "receipt_id": "DR-A-07",
+    "shipping_note_id": "SN-A-07",
+    "layout": "A",
+    "defect": "date_mismatch",
+    "expected": "review",
+    "signer": "赵晚晴",
+    "pdf": "data/receipts/pdf/DR-A-07.pdf",
+    "png": "data/receipts/png/DR-A-07.png"
+  },
+  {
+    "receipt_id": "DR-A-08",
+    "shipping_note_id": "SN-A-08",
+    "layout": "A",
+    "defect": "missing_items",
+    "expected": "review",
+    "signer": "吴启明",
+    "pdf": "data/receipts/pdf/DR-A-08.pdf",
+    "png": "data/receipts/png/DR-A-08.png"
+  },
+  {
+    "receipt_id": "DR-A-09",
+    "shipping_note_id": "SN-A-09",
+    "layout": "A",
+    "defect": "wrong_items",
+    "expected": "review",
+    "signer": "孙嘉树",
+    "pdf": "data/receipts/pdf/DR-A-09.pdf",
+    "png": "data/receipts/png/DR-A-09.png"
+  },
+  {
+    "receipt_id": "DR-A-10",
+    "shipping_note_id": "SN-A-10",
+    "layout": "A",
+    "defect": "unsigned",
+    "expected": "review",
+    "signer": null,
+    "pdf": "data/receipts/pdf/DR-A-10.pdf",
+    "png": "data/receipts/png/DR-A-10.png"
+  },
+  {
+    "receipt_id": "DR-B-01",
+    "shipping_note_id": "SN-B-01",
+    "layout": "B",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "陈予安",
+    "pdf": "data/receipts/pdf/DR-B-01.pdf",
+    "png": "data/receipts/png/DR-B-01.png"
+  },
+  {
+    "receipt_id": "DR-B-02",
+    "shipping_note_id": "SN-B-02",
+    "layout": "B",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "赵晚晴",
+    "pdf": "data/receipts/pdf/DR-B-02.pdf",
+    "png": "data/receipts/png/DR-B-02.png"
+  },
+  {
+    "receipt_id": "DR-B-03",
+    "shipping_note_id": "SN-B-03",
+    "layout": "B",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "吴启明",
+    "pdf": "data/receipts/pdf/DR-B-03.pdf",
+    "png": "data/receipts/png/DR-B-03.png"
+  },
+  {
+    "receipt_id": "DR-B-04",
+    "shipping_note_id": "SN-B-04",
+    "layout": "B",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "孙嘉树",
+    "pdf": "data/receipts/pdf/DR-B-04.pdf",
+    "png": "data/receipts/png/DR-B-04.png"
+  },
+  {
+    "receipt_id": "DR-B-05",
+    "shipping_note_id": "SN-B-05",
+    "layout": "B",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "郑南星",
+    "pdf": "data/receipts/pdf/DR-B-05.pdf",
+    "png": "data/receipts/png/DR-B-05.png"
+  },
+  {
+    "receipt_id": "DR-B-06",
+    "shipping_note_id": "SN-B-06",
+    "layout": "B",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "陈予安",
+    "pdf": "data/receipts/pdf/DR-B-06.pdf",
+    "png": "data/receipts/png/DR-B-06.png"
+  },
+  {
+    "receipt_id": "DR-B-07",
+    "shipping_note_id": "SN-B-07",
+    "layout": "B",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "赵晚晴",
+    "pdf": "data/receipts/pdf/DR-B-07.pdf",
+    "png": "data/receipts/png/DR-B-07.png"
+  },
+  {
+    "receipt_id": "DR-B-08",
+    "shipping_note_id": "SN-B-08",
+    "layout": "B",
+    "defect": "date_mismatch",
+    "expected": "review",
+    "signer": "吴启明",
+    "pdf": "data/receipts/pdf/DR-B-08.pdf",
+    "png": "data/receipts/png/DR-B-08.png"
+  },
+  {
+    "receipt_id": "DR-B-09",
+    "shipping_note_id": "SN-B-01",
+    "layout": "B",
+    "defect": "duplicate",
+    "expected": "review",
+    "signer": "孙嘉树",
+    "pdf": "data/receipts/pdf/DR-B-09.pdf",
+    "png": "data/receipts/png/DR-B-09.png"
+  },
+  {
+    "receipt_id": "DR-B-10",
+    "shipping_note_id": "SN-B-10",
+    "layout": "B",
+    "defect": "missing_items",
+    "expected": "review",
+    "signer": "郑南星",
+    "pdf": "data/receipts/pdf/DR-B-10.pdf",
+    "png": "data/receipts/png/DR-B-10.png"
+  },
+  {
+    "receipt_id": "DR-C-01",
+    "shipping_note_id": "SN-C-01",
+    "layout": "C",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "陈予安",
+    "pdf": "data/receipts/pdf/DR-C-01.pdf",
+    "png": "data/receipts/png/DR-C-01.png"
+  },
+  {
+    "receipt_id": "DR-C-02",
+    "shipping_note_id": "SN-C-02",
+    "layout": "C",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "赵晚晴",
+    "pdf": "data/receipts/pdf/DR-C-02.pdf",
+    "png": "data/receipts/png/DR-C-02.png"
+  },
+  {
+    "receipt_id": "DR-C-03",
+    "shipping_note_id": "SN-C-03",
+    "layout": "C",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "吴启明",
+    "pdf": "data/receipts/pdf/DR-C-03.pdf",
+    "png": "data/receipts/png/DR-C-03.png"
+  },
+  {
+    "receipt_id": "DR-C-04",
+    "shipping_note_id": "SN-C-04",
+    "layout": "C",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "孙嘉树",
+    "pdf": "data/receipts/pdf/DR-C-04.pdf",
+    "png": "data/receipts/png/DR-C-04.png"
+  },
+  {
+    "receipt_id": "DR-C-05",
+    "shipping_note_id": "SN-C-05",
+    "layout": "C",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "郑南星",
+    "pdf": "data/receipts/pdf/DR-C-05.pdf",
+    "png": "data/receipts/png/DR-C-05.png"
+  },
+  {
+    "receipt_id": "DR-C-06",
+    "shipping_note_id": "SN-C-06",
+    "layout": "C",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "陈予安",
+    "pdf": "data/receipts/pdf/DR-C-06.pdf",
+    "png": "data/receipts/png/DR-C-06.png"
+  },
+  {
+    "receipt_id": "DR-C-07",
+    "shipping_note_id": "SN-C-07",
+    "layout": "C",
+    "defect": "clean",
+    "expected": "pass",
+    "signer": "赵晚晴",
+    "pdf": "data/receipts/pdf/DR-C-07.pdf",
+    "png": "data/receipts/png/DR-C-07.png"
+  },
+  {
+    "receipt_id": "DR-C-08",
+    "shipping_note_id": "SN-C-08",
+    "layout": "C",
+    "defect": "wrong_items",
+    "expected": "review",
+    "signer": "吴启明",
+    "pdf": "data/receipts/pdf/DR-C-08.pdf",
+    "png": "data/receipts/png/DR-C-08.png"
+  },
+  {
+    "receipt_id": "DR-C-09",
+    "shipping_note_id": "SN-C-09",
+    "layout": "C",
+    "defect": "date_mismatch",
+    "expected": "review",
+    "signer": "孙嘉树",
+    "pdf": "data/receipts/pdf/DR-C-09.pdf",
+    "png": "data/receipts/png/DR-C-09.png"
+  },
+  {
+    "receipt_id": "DR-C-10",
+    "shipping_note_id": "SN-C-10",
+    "layout": "C",
+    "defect": "unsigned",
+    "expected": "review",
+    "signer": null,
+    "pdf": "data/receipts/pdf/DR-C-10.pdf",
+    "png": "data/receipts/png/DR-C-10.png"
+  }
+]

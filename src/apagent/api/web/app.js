@@ -735,7 +735,7 @@ function chatEvidenceCard(c) {
           <span class="num">${esc(m.sent_at.replace("T", " "))}</span></div>
           <div class="said-t">${esc(m.text)}</div></div>`).join("")
     : isPhoto
-      ? `<div class="said-none">Read from a photo of the delivery note. The image was read by a multimodal model, then discarded.</div>`
+      ? `<div class="said-none">Read from a photo of the delivery receipt. The image was read by DeepSeek deepseek-flash, then discarded.</div>`
       : `<div class="said-none">The conversation is not in this session's buffer.</div>`;
   const read = ev.lines.map((l) =>
     `<li><span class="num">${l.qty}</span> × ${esc(l.sku || l.description)}</li>`).join("");
@@ -957,7 +957,7 @@ function renderDetail(c) {
   // A signed-in reviewer uploads a photo of the delivery note. It runs the
   // exact chat pipeline (extract -> resolve -> grn_gate), so a blurry photo or
   // a short delivery leaves the invoice held; only a clean, covered receipt
-  // releases it. The image is read by a multimodal model, then discarded.
+  // releases it. The image is read by DeepSeek deepseek-flash, then discarded.
   // Build a fresh <input> per click, so a failed upload can be retried. It is
   // parked inside #view, not on <body>: Safari and Firefox fire no change
   // event when the picker is cancelled, and an input the next render sweeps

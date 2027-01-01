@@ -235,6 +235,12 @@ class Document(BaseModel):
     # endorsing "80 arrived" says nothing about an invoice billing 100.
     endorsed_by: str | None = None
 
+    # Delivery-receipt extras. Defaults keep the original PO/GRN/invoice JSON
+    # loading unchanged. signer is the text stand-in for a signature: empty
+    # or null means the signature area was blank ("not signed").
+    signer: str | None = None
+    layout: str | None = None
+
 
 class DiscrepancyField(StrEnum):
     """Which field the difference was found in."""

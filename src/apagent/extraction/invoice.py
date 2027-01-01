@@ -45,7 +45,7 @@ class ExtractionError(Exception):
 # The LLM's contract. Field-by-field, with the two rules that prevent the
 # most damage: copy amounts exactly as printed, and null beats guessing.
 EXTRACTION_PROMPT = """\
-You extract structured data from supplier invoice text.
+You extract structured data from a logistics bill (物流账单) / invoice text.
 
 Reply with ONLY a JSON object, no prose, in exactly this shape:
 {

@@ -552,6 +552,86 @@ def _call_vision_boto3(image_bytes: bytes, media_type: str, prompt: str, system:
     }
 
 
+def vision_settings() -> dict:
+    """Resolved vision-model configuration.
+
+    Defaults reuse the DeepSeek text key and base URL. VISION_API_KEY /
+    VISION_BASE_URL override those when set. VISION_MODEL defaults to
+    deepseek-flash, the DeepSeek model that accepts image input.
+    """
+    provider = (os.getenv("VISION_PROVIDER") or "deepseek").strip() or "deepseek"
+    model = (os.getenv("VISION_MODEL") or "deepseek-flash").strip() or "deepseek-flash"
+    api_key = (os.getenv("VISION_API_KEY") or os.getenv("DEEPSEEK_API_KEY") or "").strip()
+    base_url = (
+        os.getenv("VISION_BASE_URL") or "https://api.deepseek.com"
+    ).strip() or "https://api.deepseek.com"
+    return {
+        "provider": provider,
+        "model": model,
+        "api_key": api_key,
+        "base_url": base_url,
+    }
+
+
+def vision_configured() -> bool:
+    """True when a vision call can be attempted (a key is present)."""
+    return bool(vision_settings()["api_key"])
+
+
+def _call_openai_compat_vision(
+    image_bytes: bytes,
+    media_type: str,
+    prompt: str,
+    system: str,
+    *,
+    api_key: str,
+    base_url: str,
+    model: str,
+) -> dict:
+    """OpenAI-compatible Chat Completions vision call (DeepSeek Vision guide).
+
+    User content is an array of blocks: {"type":"text"} plus
+    {"type":"image_url","image_url":{"url":"data:image/...;base64,..."}}.
+    """
+    import base64
+
+    from openai import OpenAI
+
+    if not api_key:
+        raise ValueError(
+            "No vision API key is set. Put DEEPSEEK_API_KEY (or VISION_API_KEY) "
+            "in .env before uploading a photo."
+        )
+    b64 = base64.standard_b64encode(image_bytes).decode("ascii")
+    data_url = f"data:{media_type};base64,{b64}"
+    client = OpenAI(api_key=api_key, base_url=base_url)
+    response = client.chat.completions.create(
+        model=model,
+        max_tokens=4096,
+        messages=[
+            {"role": "system", "content": system},
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": prompt},
+                    {"type": "image_url", "image_url": {"url": data_url}},
+                ],
+            },
+        ],
+    )
+    message = response.choices[0].message
+    usage = getattr(response, "usage", None)
+    return {
+        "text": message.content,
+        "usage": {
+            "input_tokens": usage.prompt_tokens,
+            "output_tokens": usage.completion_tokens,
+        }
+        if usage
+        else None,
+    }
+
+
 def call_model_vision(
     image_bytes: bytes,
     media_type: str,
@@ -559,18 +639,33 @@ def call_model_vision(
     system: str,
     provider: str | None = None,
 ) -> dict:
-    """Single-shot multimodal read: one image plus a text prompt, no tools.
+    """Single-shot image read: one image plus a text prompt, no tools.
 
     Deliberately separate from call_model, which speaks the string-content,
     tool-calling protocol the agent loop needs. This is one-way — an image in,
-    text out — used only by the photo goods-receipt path, and only on providers
-    whose Messages API accepts image blocks: the first-party Anthropic client
-    and Bedrock. Every other provider raises, so the capability cleanly does not
-    exist there (the same optional-by-construction stance as MCP/LangGraph), and
-    a demo on DeepSeek fails loudly here instead of silently mis-reading a
-    receipt. Returns {"text", "usage"} like call_model, without tool_calls.
+    text out — used by the photo delivery-receipt path.
+
+    Default vision provider is DeepSeek (OpenAI-compatible Chat Completions
+    at https://api.deepseek.com, model deepseek-flash). Anthropic and Bedrock
+    keep their Messages-API image blocks. Groq/OpenAI text providers still
+    raise unless VISION_PROVIDER points at DeepSeek. Returns {"text", "usage"}.
     """
-    provider = provider or os.getenv("LLM_PROVIDER", "anthropic")
+    vision = vision_settings()
+    # Photo reads follow VISION_PROVIDER (default deepseek), not the text
+    # LLM_PROVIDER, so a text-only provider can still read photos when the
+    # DeepSeek key is present. An explicit provider= argument still wins
+    # (tests pin anthropic/bedrock/deepseek this way).
+    provider = provider or vision["provider"]
+    if provider == "deepseek":
+        return _call_openai_compat_vision(
+            image_bytes,
+            media_type,
+            prompt,
+            system,
+            api_key=vision["api_key"],
+            base_url=vision["base_url"],
+            model=vision["model"],
+        )
     # Sandbox photo path: boto3 Converse takes the inference-profile id the
     # sandbox requires (see _call_bedrock). Off by default.
     if provider == "bedrock" and os.getenv("AP_BEDROCK_BOTO3") == "1":
@@ -597,8 +692,8 @@ def call_model_vision(
         client, model = _bedrock_client_and_model()
     else:
         raise ValueError(
-            f"provider {provider!r} has no image support; the photo goods-receipt "
-            "path needs anthropic or bedrock (their Messages API takes image blocks)"
+            f"provider {provider!r} has no image support; the photo path needs "
+            "DeepSeek (deepseek-flash), Anthropic, or Bedrock"
         )
 
     import base64

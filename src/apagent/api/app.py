@@ -301,8 +301,8 @@ def accept_chat_grn(invoice_id: str, request: Request) -> dict:
 @app.post("/api/invoices/{invoice_id}/delivery-photo")
 def delivery_photo(invoice_id: str, file: UploadFile, request: Request) -> dict:
     """A reviewer uploads a photo of a delivery note; it becomes a chat-tier
-    goods receipt and re-decides this invoice. Reads the image with a
-    multimodal model, then runs the exact chat resolve + grn_gate path."""
+    goods receipt and re-decides this invoice. Reads the image with
+    DeepSeek deepseek-flash, then runs the exact chat resolve + grn_gate path."""
     content = file.file.read()
     media_type = file.content_type or "image/jpeg"
     try:

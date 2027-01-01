@@ -36,10 +36,11 @@ def _approve_agent(**kwargs):
 
 
 def test_call_model_vision_refuses_a_provider_without_image_support():
-    """DeepSeek/Groq/OpenAI have no image path here; the capability is absent
-    by construction and fails loudly rather than mis-reading a receipt."""
+    """Groq still has no image path here; the capability is absent by
+    construction and fails loudly rather than mis-reading a receipt.
+    DeepSeek now has an image path (deepseek-flash) and is covered separately."""
     with pytest.raises(ValueError, match="image"):
-        call_model_vision(b"x", "image/jpeg", "prompt", "system", provider="deepseek")
+        call_model_vision(b"x", "image/jpeg", "prompt", "system", provider="groq")
 
 
 def test_call_model_vision_refuses_a_compat_endpoint(monkeypatch):
