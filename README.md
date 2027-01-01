@@ -239,6 +239,8 @@ python scripts/eval_receipts.py --source image --live
 
 Each live run writes `eval/runs/live-pdf/` or `eval/runs/live-image/` (`results.json` and `results.md`).
 
+Live runs on 30 synthetic receipts with simulated reviewer overrides/approvals: [PDF](eval/results/live-pdf-results.md), [image](eval/results/live-image-results.md).
+
 
 ```bash
 python scripts/precompute_decisions.py   # run the agent on all invoices, cache the decisions
