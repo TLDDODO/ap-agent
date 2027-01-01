@@ -168,7 +168,7 @@ function composer({ to, subject, body, sendLabel, onSend }) {
 }
 
 // --- navigation ------------------------------------------------------------
-const VIEWS = { dashboard, invoices, pos, payments, outbox, analytics, settings };
+const VIEWS = { dashboard, invoices, pos, payments, outbox, analytics, settings, proposals };
 // A deferred "land on another page after the badge shows" timer. Any manual
 // navigation cancels it, so a user who clicks away is never yanked back.
 let pendingNav = null;
@@ -1047,6 +1047,50 @@ async function rerun(id, btn) {
   } catch (e) {
     btn.disabled = false; btn.textContent = "Re-run (failed, retry)";
   }
+}
+
+async function proposals() {
+  const [queue, items] = await Promise.all([
+    api("/api/receipts/review"),
+    api("/api/receipts/proposals"),
+  ]);
+  const reviewRows = queue.map((q) =>
+    `<div class="row"><b>${esc(q.receipt_id)}</b> ${esc(q.reason)}
+      <button data-override="${esc(q.receipt_id)}">Override to pass</button></div>`
+  ).join("") || "<p>Review queue is empty.</p>";
+  const propRows = items.map((p) =>
+    `<div class="row"><b>#${p.id}</b> ${esc(p.status)}
+      ${p.status === "pending_approval" ? `<button data-approve="${p.id}">Approve</button>` : ""}
+      ${p.status === "approved" ? `<button data-rollback="${p.id}">Rollback</button>` : ""}
+    </div>`
+  ).join("") || "<p>No proposals yet.</p>";
+  view.innerHTML = `<h2>人工复核与规则审批</h2>
+    <h3>Review queue</h3>${reviewRows}
+    <h3>Proposals</h3>${propRows}`;
+  view.querySelectorAll("[data-override]").forEach((btn) =>
+    btn.addEventListener("click", async () => {
+      await api("/api/receipts/override", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          receipt_id: btn.dataset.override,
+          original_decision: "review",
+          override_decision: "pass",
+          reason: "reviewer override from console",
+        }),
+      });
+      proposals();
+    }));
+  view.querySelectorAll("[data-approve]").forEach((btn) =>
+    btn.addEventListener("click", async () => {
+      await api(`/api/receipts/proposals/${btn.dataset.approve}/approve`, { method: "POST" });
+      proposals();
+    }));
+  view.querySelectorAll("[data-rollback]").forEach((btn) =>
+    btn.addEventListener("click", async () => {
+      await api(`/api/receipts/proposals/${btn.dataset.rollback}/rollback`, { method: "POST" });
+      proposals();
+    }));
 }
 
 // --- boot: restore the session or ask for a sign-in -------------------------

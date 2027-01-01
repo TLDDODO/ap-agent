@@ -51,6 +51,47 @@ class ReminderDraft(Base):
     sent: Mapped[bool] = mapped_column(Boolean, default=False)
 
 
+class OverrideRecord(Base):
+    __tablename__ = "override_records"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    receipt_id: Mapped[str] = mapped_column(String(64), index=True)
+    original_decision: Mapped[str] = mapped_column(String(16))
+    override_decision: Mapped[str] = mapped_column(String(16))
+    reason: Mapped[str] = mapped_column(Text)
+    created_on: Mapped[str] = mapped_column(String(32))
+
+
+class RegressionCase(Base):
+    __tablename__ = "regression_cases"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    receipt_id: Mapped[str] = mapped_column(String(64), index=True)
+    expected_decision: Mapped[str] = mapped_column(String(16))
+    source_override_id: Mapped[int] = mapped_column(Integer)
+    payload_json: Mapped[str] = mapped_column(Text)
+
+
+class Proposal(Base):
+    __tablename__ = "proposals"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    kind: Mapped[str] = mapped_column(String(32))
+    body_json: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(32), default="draft")
+    replay_json: Mapped[str] = mapped_column(Text, default="{}")
+    created_on: Mapped[str] = mapped_column(String(32))
+
+
+class ActiveRule(Base):
+    __tablename__ = "active_rules"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    proposal_id: Mapped[int] = mapped_column(Integer)
+    body_json: Mapped[str] = mapped_column(Text)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
 def make_engine(db_path: Path | None = None):
     path = db_path or DEFAULT_DB
     path.parent.mkdir(parents=True, exist_ok=True)

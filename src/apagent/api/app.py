@@ -376,6 +376,54 @@ def receipt_process_inbox() -> dict:
     }
 
 
+class OverrideBody(BaseModel):
+    receipt_id: str
+    original_decision: str
+    override_decision: str
+    reason: str
+
+
+@app.post("/api/receipts/override")
+def receipt_override(body: OverrideBody) -> dict:
+    from apagent.receipts.evolve import record_override
+
+    return record_override(
+        body.receipt_id,
+        body.original_decision,
+        body.override_decision,
+        body.reason,
+    )
+
+
+@app.get("/api/receipts/proposals")
+def receipt_proposals() -> list[dict]:
+    from apagent.receipts.evolve import list_proposals
+
+    return list_proposals()
+
+
+@app.post("/api/receipts/proposals/{proposal_id}/approve")
+def receipt_approve(proposal_id: int) -> dict:
+    from apagent.receipts.evolve import approve_proposal
+
+    try:
+        return approve_proposal(proposal_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="proposal not found") from None
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e)) from None
+
+
+@app.post("/api/receipts/proposals/{proposal_id}/rollback")
+def receipt_rollback(proposal_id: int) -> dict:
+    from apagent.receipts.evolve import rollback_proposal
+
+    try:
+        return rollback_proposal(proposal_id)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="proposal not found") from None
+
+
 @app.get("/")
 def index() -> FileResponse:
     return FileResponse(WEB / "index.html")
