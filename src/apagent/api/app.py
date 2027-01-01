@@ -101,6 +101,15 @@ async def lifespan(_app: FastAPI):
             )
     except Exception:  # noqa: BLE001 - the console outlives its integrations
         log.exception("mail intake did not start; the console runs without it")
+
+    from apagent.receipts.inbox import start_watcher, stop_watcher
+
+    try:
+        # Tests import the app; do not spawn a poller thread under pytest.
+        if not os.getenv("PYTEST_CURRENT_TEST"):
+            start_watcher()
+    except Exception:  # noqa: BLE001
+        log.exception("receipt inbox watcher did not start; the console runs without it")
     try:
         yield
     finally:
@@ -108,9 +117,10 @@ async def lifespan(_app: FastAPI):
             runner.stop()
         if mail_runner is not None:
             mail_runner.stop()
+        stop_watcher()
 
 
-app = FastAPI(title="AP Agent", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Delivery receipt checker", version="0.1.0", lifespan=lifespan)
 
 # token -> display name. In memory only.
 SESSIONS: dict[str, str] = {}
@@ -338,6 +348,32 @@ def send_message(invoice_id: str, request: Request) -> dict:
 def outbox() -> list[dict]:
     """Messages the system sent this session — recorded, not delivered."""
     return get_service().outbox()
+
+
+@app.get("/api/receipts/review")
+def receipt_review_queue() -> list[dict]:
+    from apagent.receipts.db import list_open_reviews
+
+    return list_open_reviews()
+
+
+@app.post("/api/receipts/process-inbox")
+def receipt_process_inbox() -> dict:
+    from datetime import date
+
+    from apagent.receipts.inbox import process_inbox
+    from apagent.receipts.reminders import write_unsigned_reminder_drafts
+    from apagent.receipts.summary import write_daily_summary
+
+    results = process_inbox()
+    day = date.today().isoformat()
+    summary = write_daily_summary(day)
+    drafts = write_unsigned_reminder_drafts(day)
+    return {
+        "results": results,
+        "summary": str(summary),
+        "drafts": [str(p) for p in drafts],
+    }
 
 
 @app.get("/")

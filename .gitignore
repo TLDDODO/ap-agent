@@ -17,3 +17,16 @@ data/email/vendors.json
 # The atomic-write staging file for the decisions cache; only ever transient,
 # but a crash between write and rename must not dirty the tree.
 /data/synthetic/decisions.json.tmp
+
+# Inbox processing outputs (keep the empty folders via .gitkeep)
+/inbox/*
+!/inbox/.gitkeep
+/archive/*
+!/archive/.gitkeep
+/review/*
+!/review/.gitkeep
+/drafts/*
+!/drafts/.gitkeep
+/summaries/*
+!/summaries/.gitkeep
+/data/receipts.db
