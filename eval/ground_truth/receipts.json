@@ -7,7 +7,20 @@
     "expected": "pass",
     "signer": "陈予安",
     "pdf": "data/receipts/pdf/DR-A-01.pdf",
-    "png": "data/receipts/png/DR-A-01.png"
+    "png": "data/receipts/png/DR-A-01.png",
+    "issue_date": "2026-09-01",
+    "lines": [
+      {
+        "sku": "SKU-CUP",
+        "qty": 24,
+        "description": "陶瓷杯 白色"
+      },
+      {
+        "sku": "SKU-PEN",
+        "qty": 50,
+        "description": "中性笔 黑色"
+      }
+    ]
   },
   {
     "receipt_id": "DR-A-02",
@@ -17,7 +30,20 @@
     "expected": "pass",
     "signer": "赵晚晴",
     "pdf": "data/receipts/pdf/DR-A-02.pdf",
-    "png": "data/receipts/png/DR-A-02.png"
+    "png": "data/receipts/png/DR-A-02.png",
+    "issue_date": "2026-09-02",
+    "lines": [
+      {
+        "sku": "SKU-BAG",
+        "qty": 30,
+        "description": "帆布袋 中号"
+      },
+      {
+        "sku": "SKU-NB",
+        "qty": 40,
+        "description": "线圈本 A5"
+      }
+    ]
   },
   {
     "receipt_id": "DR-A-03",
@@ -27,7 +53,20 @@
     "expected": "pass",
     "signer": "吴启明",
     "pdf": "data/receipts/pdf/DR-A-03.pdf",
-    "png": "data/receipts/png/DR-A-03.png"
+    "png": "data/receipts/png/DR-A-03.png",
+    "issue_date": "2026-09-03",
+    "lines": [
+      {
+        "sku": "SKU-PEN",
+        "qty": 50,
+        "description": "中性笔 黑色"
+      },
+      {
+        "sku": "SKU-TEA",
+        "qty": 12,
+        "description": "明前绿茶 250g"
+      }
+    ]
   },
   {
     "receipt_id": "DR-A-04",
@@ -37,7 +76,20 @@
     "expected": "pass",
     "signer": "孙嘉树",
     "pdf": "data/receipts/pdf/DR-A-04.pdf",
-    "png": "data/receipts/png/DR-A-04.png"
+    "png": "data/receipts/png/DR-A-04.png",
+    "issue_date": "2026-09-04",
+    "lines": [
+      {
+        "sku": "SKU-NB",
+        "qty": 40,
+        "description": "线圈本 A5"
+      },
+      {
+        "sku": "SKU-CUP",
+        "qty": 24,
+        "description": "陶瓷杯 白色"
+      }
+    ]
   },
   {
     "receipt_id": "DR-A-05",
@@ -47,7 +99,20 @@
     "expected": "pass",
     "signer": "郑南星",
     "pdf": "data/receipts/pdf/DR-A-05.pdf",
-    "png": "data/receipts/png/DR-A-05.png"
+    "png": "data/receipts/png/DR-A-05.png",
+    "issue_date": "2026-09-05",
+    "lines": [
+      {
+        "sku": "SKU-TEA",
+        "qty": 12,
+        "description": "明前绿茶 250g"
+      },
+      {
+        "sku": "SKU-BAG",
+        "qty": 30,
+        "description": "帆布袋 中号"
+      }
+    ]
   },
   {
     "receipt_id": "DR-A-06",
@@ -57,7 +122,20 @@
     "expected": "pass",
     "signer": "陈予安",
     "pdf": "data/receipts/pdf/DR-A-06.pdf",
-    "png": "data/receipts/png/DR-A-06.png"
+    "png": "data/receipts/png/DR-A-06.png",
+    "issue_date": "2026-09-06",
+    "lines": [
+      {
+        "sku": "SKU-CUP",
+        "qty": 24,
+        "description": "陶瓷杯 白色"
+      },
+      {
+        "sku": "SKU-PEN",
+        "qty": 50,
+        "description": "中性笔 黑色"
+      }
+    ]
   },
   {
     "receipt_id": "DR-A-07",
@@ -67,7 +145,20 @@
     "expected": "review",
     "signer": "赵晚晴",
     "pdf": "data/receipts/pdf/DR-A-07.pdf",
-    "png": "data/receipts/png/DR-A-07.png"
+    "png": "data/receipts/png/DR-A-07.png",
+    "issue_date": "2026-09-28",
+    "lines": [
+      {
+        "sku": "SKU-BAG",
+        "qty": 30,
+        "description": "帆布袋 中号"
+      },
+      {
+        "sku": "SKU-NB",
+        "qty": 40,
+        "description": "线圈本 A5"
+      }
+    ]
   },
   {
     "receipt_id": "DR-A-08",
@@ -77,7 +168,20 @@
     "expected": "review",
     "signer": "吴启明",
     "pdf": "data/receipts/pdf/DR-A-08.pdf",
-    "png": "data/receipts/png/DR-A-08.png"
+    "png": "data/receipts/png/DR-A-08.png",
+    "issue_date": "2026-09-08",
+    "lines": [
+      {
+        "sku": "SKU-PEN",
+        "qty": 25,
+        "description": "中性笔 黑色"
+      },
+      {
+        "sku": "SKU-TEA",
+        "qty": 12,
+        "description": "明前绿茶 250g"
+      }
+    ]
   },
   {
     "receipt_id": "DR-A-09",
@@ -87,7 +191,20 @@
     "expected": "review",
     "signer": "孙嘉树",
     "pdf": "data/receipts/pdf/DR-A-09.pdf",
-    "png": "data/receipts/png/DR-A-09.png"
+    "png": "data/receipts/png/DR-A-09.png",
+    "issue_date": "2026-09-09",
+    "lines": [
+      {
+        "sku": "SKU-NB",
+        "qty": 40,
+        "description": "线圈本 A5"
+      },
+      {
+        "sku": "SKU-WRONG",
+        "qty": 24,
+        "description": "错误替换件 样品"
+      }
+    ]
   },
   {
     "receipt_id": "DR-A-10",
@@ -97,7 +214,20 @@
     "expected": "review",
     "signer": null,
     "pdf": "data/receipts/pdf/DR-A-10.pdf",
-    "png": "data/receipts/png/DR-A-10.png"
+    "png": "data/receipts/png/DR-A-10.png",
+    "issue_date": "2026-09-10",
+    "lines": [
+      {
+        "sku": "SKU-TEA",
+        "qty": 12,
+        "description": "明前绿茶 250g"
+      },
+      {
+        "sku": "SKU-BAG",
+        "qty": 30,
+        "description": "帆布袋 中号"
+      }
+    ]
   },
   {
     "receipt_id": "DR-B-01",
@@ -107,7 +237,20 @@
     "expected": "pass",
     "signer": "陈予安",
     "pdf": "data/receipts/pdf/DR-B-01.pdf",
-    "png": "data/receipts/png/DR-B-01.png"
+    "png": "data/receipts/png/DR-B-01.png",
+    "issue_date": "2026-09-01",
+    "lines": [
+      {
+        "sku": "SKU-CUP",
+        "qty": 24,
+        "description": "陶瓷杯 白色"
+      },
+      {
+        "sku": "SKU-PEN",
+        "qty": 50,
+        "description": "中性笔 黑色"
+      }
+    ]
   },
   {
     "receipt_id": "DR-B-02",
@@ -117,7 +260,20 @@
     "expected": "pass",
     "signer": "赵晚晴",
     "pdf": "data/receipts/pdf/DR-B-02.pdf",
-    "png": "data/receipts/png/DR-B-02.png"
+    "png": "data/receipts/png/DR-B-02.png",
+    "issue_date": "2026-09-02",
+    "lines": [
+      {
+        "sku": "SKU-BAG",
+        "qty": 30,
+        "description": "帆布袋 中号"
+      },
+      {
+        "sku": "SKU-NB",
+        "qty": 40,
+        "description": "线圈本 A5"
+      }
+    ]
   },
   {
     "receipt_id": "DR-B-03",
@@ -127,7 +283,20 @@
     "expected": "pass",
     "signer": "吴启明",
     "pdf": "data/receipts/pdf/DR-B-03.pdf",
-    "png": "data/receipts/png/DR-B-03.png"
+    "png": "data/receipts/png/DR-B-03.png",
+    "issue_date": "2026-09-03",
+    "lines": [
+      {
+        "sku": "SKU-PEN",
+        "qty": 50,
+        "description": "中性笔 黑色"
+      },
+      {
+        "sku": "SKU-TEA",
+        "qty": 12,
+        "description": "明前绿茶 250g"
+      }
+    ]
   },
   {
     "receipt_id": "DR-B-04",
@@ -137,7 +306,20 @@
     "expected": "pass",
     "signer": "孙嘉树",
     "pdf": "data/receipts/pdf/DR-B-04.pdf",
-    "png": "data/receipts/png/DR-B-04.png"
+    "png": "data/receipts/png/DR-B-04.png",
+    "issue_date": "2026-09-04",
+    "lines": [
+      {
+        "sku": "SKU-NB",
+        "qty": 40,
+        "description": "线圈本 A5"
+      },
+      {
+        "sku": "SKU-CUP",
+        "qty": 24,
+        "description": "陶瓷杯 白色"
+      }
+    ]
   },
   {
     "receipt_id": "DR-B-05",
@@ -147,7 +329,20 @@
     "expected": "pass",
     "signer": "郑南星",
     "pdf": "data/receipts/pdf/DR-B-05.pdf",
-    "png": "data/receipts/png/DR-B-05.png"
+    "png": "data/receipts/png/DR-B-05.png",
+    "issue_date": "2026-09-05",
+    "lines": [
+      {
+        "sku": "SKU-TEA",
+        "qty": 12,
+        "description": "明前绿茶 250g"
+      },
+      {
+        "sku": "SKU-BAG",
+        "qty": 30,
+        "description": "帆布袋 中号"
+      }
+    ]
   },
   {
     "receipt_id": "DR-B-06",
@@ -157,7 +352,20 @@
     "expected": "pass",
     "signer": "陈予安",
     "pdf": "data/receipts/pdf/DR-B-06.pdf",
-    "png": "data/receipts/png/DR-B-06.png"
+    "png": "data/receipts/png/DR-B-06.png",
+    "issue_date": "2026-09-06",
+    "lines": [
+      {
+        "sku": "SKU-CUP",
+        "qty": 24,
+        "description": "陶瓷杯 白色"
+      },
+      {
+        "sku": "SKU-PEN",
+        "qty": 50,
+        "description": "中性笔 黑色"
+      }
+    ]
   },
   {
     "receipt_id": "DR-B-07",
@@ -167,7 +375,20 @@
     "expected": "pass",
     "signer": "赵晚晴",
     "pdf": "data/receipts/pdf/DR-B-07.pdf",
-    "png": "data/receipts/png/DR-B-07.png"
+    "png": "data/receipts/png/DR-B-07.png",
+    "issue_date": "2026-09-07",
+    "lines": [
+      {
+        "sku": "SKU-BAG",
+        "qty": 30,
+        "description": "帆布袋 中号"
+      },
+      {
+        "sku": "SKU-NB",
+        "qty": 40,
+        "description": "线圈本 A5"
+      }
+    ]
   },
   {
     "receipt_id": "DR-B-08",
@@ -177,7 +398,20 @@
     "expected": "review",
     "signer": "吴启明",
     "pdf": "data/receipts/pdf/DR-B-08.pdf",
-    "png": "data/receipts/png/DR-B-08.png"
+    "png": "data/receipts/png/DR-B-08.png",
+    "issue_date": "2026-09-28",
+    "lines": [
+      {
+        "sku": "SKU-PEN",
+        "qty": 50,
+        "description": "中性笔 黑色"
+      },
+      {
+        "sku": "SKU-TEA",
+        "qty": 12,
+        "description": "明前绿茶 250g"
+      }
+    ]
   },
   {
     "receipt_id": "DR-B-09",
@@ -187,7 +421,20 @@
     "expected": "review",
     "signer": "孙嘉树",
     "pdf": "data/receipts/pdf/DR-B-09.pdf",
-    "png": "data/receipts/png/DR-B-09.png"
+    "png": "data/receipts/png/DR-B-09.png",
+    "issue_date": "2026-09-01",
+    "lines": [
+      {
+        "sku": "SKU-CUP",
+        "qty": 24,
+        "description": "陶瓷杯 白色"
+      },
+      {
+        "sku": "SKU-PEN",
+        "qty": 50,
+        "description": "中性笔 黑色"
+      }
+    ]
   },
   {
     "receipt_id": "DR-B-10",
@@ -197,7 +444,20 @@
     "expected": "review",
     "signer": "郑南星",
     "pdf": "data/receipts/pdf/DR-B-10.pdf",
-    "png": "data/receipts/png/DR-B-10.png"
+    "png": "data/receipts/png/DR-B-10.png",
+    "issue_date": "2026-09-10",
+    "lines": [
+      {
+        "sku": "SKU-TEA",
+        "qty": 6,
+        "description": "明前绿茶 250g"
+      },
+      {
+        "sku": "SKU-BAG",
+        "qty": 30,
+        "description": "帆布袋 中号"
+      }
+    ]
   },
   {
     "receipt_id": "DR-C-01",
@@ -207,7 +467,20 @@
     "expected": "pass",
     "signer": "陈予安",
     "pdf": "data/receipts/pdf/DR-C-01.pdf",
-    "png": "data/receipts/png/DR-C-01.png"
+    "png": "data/receipts/png/DR-C-01.png",
+    "issue_date": "2026-09-01",
+    "lines": [
+      {
+        "sku": "SKU-CUP",
+        "qty": 24,
+        "description": "陶瓷杯 白色"
+      },
+      {
+        "sku": "SKU-PEN",
+        "qty": 50,
+        "description": "中性笔 黑色"
+      }
+    ]
   },
   {
     "receipt_id": "DR-C-02",
@@ -217,7 +490,20 @@
     "expected": "pass",
     "signer": "赵晚晴",
     "pdf": "data/receipts/pdf/DR-C-02.pdf",
-    "png": "data/receipts/png/DR-C-02.png"
+    "png": "data/receipts/png/DR-C-02.png",
+    "issue_date": "2026-09-02",
+    "lines": [
+      {
+        "sku": "SKU-BAG",
+        "qty": 30,
+        "description": "帆布袋 中号"
+      },
+      {
+        "sku": "SKU-NB",
+        "qty": 40,
+        "description": "线圈本 A5"
+      }
+    ]
   },
   {
     "receipt_id": "DR-C-03",
@@ -227,7 +513,20 @@
     "expected": "pass",
     "signer": "吴启明",
     "pdf": "data/receipts/pdf/DR-C-03.pdf",
-    "png": "data/receipts/png/DR-C-03.png"
+    "png": "data/receipts/png/DR-C-03.png",
+    "issue_date": "2026-09-03",
+    "lines": [
+      {
+        "sku": "SKU-PEN",
+        "qty": 50,
+        "description": "中性笔 黑色"
+      },
+      {
+        "sku": "SKU-TEA",
+        "qty": 12,
+        "description": "明前绿茶 250g"
+      }
+    ]
   },
   {
     "receipt_id": "DR-C-04",
@@ -237,7 +536,20 @@
     "expected": "pass",
     "signer": "孙嘉树",
     "pdf": "data/receipts/pdf/DR-C-04.pdf",
-    "png": "data/receipts/png/DR-C-04.png"
+    "png": "data/receipts/png/DR-C-04.png",
+    "issue_date": "2026-09-04",
+    "lines": [
+      {
+        "sku": "SKU-NB",
+        "qty": 40,
+        "description": "线圈本 A5"
+      },
+      {
+        "sku": "SKU-CUP",
+        "qty": 24,
+        "description": "陶瓷杯 白色"
+      }
+    ]
   },
   {
     "receipt_id": "DR-C-05",
@@ -247,7 +559,20 @@
     "expected": "pass",
     "signer": "郑南星",
     "pdf": "data/receipts/pdf/DR-C-05.pdf",
-    "png": "data/receipts/png/DR-C-05.png"
+    "png": "data/receipts/png/DR-C-05.png",
+    "issue_date": "2026-09-05",
+    "lines": [
+      {
+        "sku": "SKU-TEA",
+        "qty": 12,
+        "description": "明前绿茶 250g"
+      },
+      {
+        "sku": "SKU-BAG",
+        "qty": 30,
+        "description": "帆布袋 中号"
+      }
+    ]
   },
   {
     "receipt_id": "DR-C-06",
@@ -257,7 +582,20 @@
     "expected": "pass",
     "signer": "陈予安",
     "pdf": "data/receipts/pdf/DR-C-06.pdf",
-    "png": "data/receipts/png/DR-C-06.png"
+    "png": "data/receipts/png/DR-C-06.png",
+    "issue_date": "2026-09-06",
+    "lines": [
+      {
+        "sku": "SKU-CUP",
+        "qty": 24,
+        "description": "陶瓷杯 白色"
+      },
+      {
+        "sku": "SKU-PEN",
+        "qty": 50,
+        "description": "中性笔 黑色"
+      }
+    ]
   },
   {
     "receipt_id": "DR-C-07",
@@ -267,7 +605,20 @@
     "expected": "pass",
     "signer": "赵晚晴",
     "pdf": "data/receipts/pdf/DR-C-07.pdf",
-    "png": "data/receipts/png/DR-C-07.png"
+    "png": "data/receipts/png/DR-C-07.png",
+    "issue_date": "2026-09-07",
+    "lines": [
+      {
+        "sku": "SKU-BAG",
+        "qty": 30,
+        "description": "帆布袋 中号"
+      },
+      {
+        "sku": "SKU-NB",
+        "qty": 40,
+        "description": "线圈本 A5"
+      }
+    ]
   },
   {
     "receipt_id": "DR-C-08",
@@ -277,7 +628,20 @@
     "expected": "review",
     "signer": "吴启明",
     "pdf": "data/receipts/pdf/DR-C-08.pdf",
-    "png": "data/receipts/png/DR-C-08.png"
+    "png": "data/receipts/png/DR-C-08.png",
+    "issue_date": "2026-09-08",
+    "lines": [
+      {
+        "sku": "SKU-PEN",
+        "qty": 50,
+        "description": "中性笔 黑色"
+      },
+      {
+        "sku": "SKU-WRONG",
+        "qty": 12,
+        "description": "错误替换件 样品"
+      }
+    ]
   },
   {
     "receipt_id": "DR-C-09",
@@ -287,7 +651,20 @@
     "expected": "review",
     "signer": "孙嘉树",
     "pdf": "data/receipts/pdf/DR-C-09.pdf",
-    "png": "data/receipts/png/DR-C-09.png"
+    "png": "data/receipts/png/DR-C-09.png",
+    "issue_date": "2026-09-28",
+    "lines": [
+      {
+        "sku": "SKU-NB",
+        "qty": 40,
+        "description": "线圈本 A5"
+      },
+      {
+        "sku": "SKU-CUP",
+        "qty": 24,
+        "description": "陶瓷杯 白色"
+      }
+    ]
   },
   {
     "receipt_id": "DR-C-10",
@@ -297,6 +674,19 @@
     "expected": "review",
     "signer": null,
     "pdf": "data/receipts/pdf/DR-C-10.pdf",
-    "png": "data/receipts/png/DR-C-10.png"
+    "png": "data/receipts/png/DR-C-10.png",
+    "issue_date": "2026-09-10",
+    "lines": [
+      {
+        "sku": "SKU-TEA",
+        "qty": 12,
+        "description": "明前绿茶 250g"
+      },
+      {
+        "sku": "SKU-BAG",
+        "qty": 30,
+        "description": "帆布袋 中号"
+      }
+    ]
   }
 ]

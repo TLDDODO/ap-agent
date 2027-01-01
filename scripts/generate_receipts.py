@@ -349,6 +349,11 @@ def main() -> None:
                     "defect": defect,
                     "expected": expected,
                     "signer": signer or None,
+                    "issue_date": receipt_date,
+                    "lines": [
+                        {"sku": row["sku"], "qty": row["qty"], "description": row["description"]}
+                        for row in received
+                    ],
                     "pdf": f"data/receipts/pdf/{receipt_id}.pdf",
                     "png": f"data/receipts/png/{receipt_id}.png",
                 }

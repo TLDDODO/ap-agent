@@ -10,9 +10,11 @@ Fake-LLM dry run (no key, not a measured result):
     python scripts/eval_receipts.py --source pdf --fake-llm
     python scripts/eval_receipts.py --source image --fake-llm
 
-Upgrade path: start with layout A only. Layouts B and C are held for a
-human until a Step-4 proposal that enables that layout is replayed on all
-historical cases and approved. Metrics are written as JSON + Markdown.
+Upgrade path: layout A starts enabled. New-layout receipts go to review.
+The eval then records 1-2 SIMULATED REVIEWER OVERRIDES per new layout,
+replays human labels, and if the proposal is pending calls approve_proposal
+once, labelled SIMULATED REVIEWER APPROVAL. Held-out receipts are scored
+separately. Ground truth is read only here, by the scorer.
 """
 
 from __future__ import annotations
@@ -21,7 +23,6 @@ import argparse
 import json
 import re
 import sys
-from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,13 +38,23 @@ from apagent.extraction.receipt import (  # noqa: E402
     receipt_to_document,
 )
 from apagent.receipts.check import check_receipt  # noqa: E402
-from apagent.receipts.db import Proposal, session_factory  # noqa: E402
-from apagent.receipts.evolve import approve_proposal, evaluate_proposal  # noqa: E402
+from apagent.receipts.evolve import (  # noqa: E402
+    approve_proposal,
+    enabled_layouts,
+    record_override,
+    seed_approved_history,
+)
 from apagent.receipts.store import load_logistics_bills, load_shipping_notes  # noqa: E402
-from apagent.schemas import Document  # noqa: E402
+from apagent.schemas import Document, LineItem  # noqa: E402
 
 GT_PATH = ROOT / "eval" / "ground_truth" / "receipts.json"
 DEFAULT_OUT = ROOT / "eval" / "runs"
+
+# Two clean training receipts per new layout. Held-out scoring excludes these.
+TRAINING_OVERRIDES = {
+    "B": ["DR-B-01", "DR-B-02"],
+    "C": ["DR-C-01", "DR-C-02"],
+}
 
 
 def load_truth() -> list[dict]:
@@ -68,13 +79,15 @@ def fake_extract_pdf(path: Path) -> Document:
         re.finditer(r"(\S+(?:\s+\S+)?)\s+(SKU-[A-Z]+)\s+(\d+)\s+PCS", text), start=1
     ):
         lines.append(
-            {
-                "line_no": i,
-                "sku": match.group(2),
-                "description": match.group(1),
-                "qty": int(match.group(3)),
-                "uom": "PCS",
-            }
+            LineItem(
+                line_no=i,
+                sku=match.group(2),
+                description=match.group(1),
+                qty=int(match.group(3)),
+                uom="PCS",
+                unit_price_cents=None,
+                line_total_cents=None,
+            )
         )
     shipper = "青石仓配有限公司"
     if "林海日用品商行" in text:
@@ -88,18 +101,7 @@ def fake_extract_pdf(path: Path) -> Document:
         "issue_date": date_s,
         "signer": signer,
         "layout": None if layout == "unknown" else layout,
-        "lines": [
-            __import__("apagent.schemas", fromlist=["LineItem"]).LineItem(
-                line_no=ln["line_no"],
-                sku=ln["sku"],
-                description=ln["description"],
-                qty=ln["qty"],
-                uom=ln["uom"],
-                unit_price_cents=None,
-                line_total_cents=None,
-            )
-            for ln in lines
-        ],
+        "lines": lines,
     }
     return receipt_to_document(parsed)
 
@@ -124,29 +126,56 @@ def extract_one(path: Path, source: str, live: bool) -> Document:
     if live:
         if source == "pdf":
             return extract_receipt_from_pdf(path)
-        media = "image/png"
-        return extract_receipt_from_image(path.read_bytes(), media, fallback_id=path.stem)
+        return extract_receipt_from_image(
+            path.read_bytes(), "image/png", fallback_id=path.stem
+        )
     if source == "pdf":
         return fake_extract_pdf(path)
     return fake_extract_image(path)
 
 
-def score(rows: list[dict], enabled: set[str]) -> dict:
-    considered = [r for r in rows if r["layout"] in enabled or r["decision"] == "review"]
-    # Score every receipt: disabled layouts are forced to review.
-    total = len(rows)
-    correct = sum(1 for r in rows if r["decision"] == r["expected"])
-    human = sum(1 for r in rows if r["decision"] == "review")
+def field_accuracy(receipt: Document, item: dict) -> dict:
+    expected_qtys = [line["qty"] for line in item.get("lines") or []]
+    got_qtys = [line.qty for line in receipt.lines]
+    signer_expected_present = bool(item.get("signer"))
+    signer_got_present = bool((receipt.signer or "").strip())
+    return {
+        "receipt_no": receipt.doc_id == item["receipt_id"],
+        "shipping_note_no": receipt.ref_doc_id == item["shipping_note_id"],
+        "item_qty": got_qtys == expected_qtys,
+        "signer_present_or_empty": signer_got_present == signer_expected_present,
+        "date": receipt.issue_date == item.get("issue_date"),
+    }
+
+
+def score(rows: list[dict], enabled: set[str], held_out_ids: set[str] | None = None) -> dict:
+    subset = rows if held_out_ids is None else [r for r in rows if r["receipt_id"] in held_out_ids]
+    total = len(subset)
+    correct = sum(1 for r in subset if r["decision"] == r["expected"])
+    human = sum(1 for r in subset if r["decision"] == "review")
     false_accepts = sum(
-        1 for r in rows if r["expected"] == "review" and r["decision"] == "pass"
+        1 for r in subset if r["expected"] == "review" and r["decision"] == "pass"
     )
+    layout_failures = sum(1 for r in subset if r.get("layout_detection_failed"))
+    field_keys = [
+        "receipt_no",
+        "shipping_note_no",
+        "item_qty",
+        "signer_present_or_empty",
+        "date",
+    ]
+    fields = {}
+    for key in field_keys:
+        hits = sum(1 for r in subset if r["fields"][key])
+        fields[key] = (hits / total) if total else 0.0
     return {
         "n": total,
         "accuracy": (correct / total) if total else 0.0,
         "human_queue_rate": (human / total) if total else 0.0,
         "false_accepts": false_accepts,
+        "layout_detection_failures": layout_failures,
         "enabled_layouts": sorted(enabled),
-        "considered": len(considered),
+        "field_accuracy": fields,
     }
 
 
@@ -154,20 +183,24 @@ def run_phase(
     truth: list[dict],
     source: str,
     live: bool,
-    enabled: set[str],
+    db_path: Path,
 ) -> tuple[list[dict], dict]:
     notes = load_shipping_notes()
     bills = load_logistics_bills()
+    enabled = enabled_layouts(db_path)
     seen: list[Document] = []
     rows = []
     for item in truth:
         path = ROOT / (item["pdf"] if source == "pdf" else item["png"])
         receipt = extract_one(path, source, live)
-        if receipt.layout is None:
-            receipt = receipt.model_copy(update={"layout": item["layout"]})
-        if (receipt.layout or item["layout"]) not in enabled:
+        detected = receipt.layout
+        layout_failed = not detected or detected == "unknown"
+        if layout_failed:
             decision = "review"
-            reasons = [f"layout {item['layout']} is not enabled yet"]
+            reasons = ["layout detection failed"]
+        elif detected not in enabled:
+            decision = "review"
+            reasons = [f"layout {detected} is not enabled"]
         else:
             result = check_receipt(receipt, notes, bills, seen)
             decision = result["decision"]
@@ -176,46 +209,71 @@ def run_phase(
         rows.append(
             {
                 "receipt_id": item["receipt_id"],
-                "layout": item["layout"],
+                "layout": detected,
                 "expected": item["expected"],
                 "decision": decision,
                 "reasons": reasons,
+                "layout_detection_failed": layout_failed,
+                "fields": field_accuracy(receipt, item),
             }
         )
-    return rows, score(rows, enabled)
+    held_out = {item["receipt_id"] for item in truth}
+    return rows, score(rows, enabled, held_out)
 
 
-def propose_enable_layout(layout: str, db_path: Path) -> dict:
-    """Use the Step-4 proposal table: enable a layout after replay."""
-    Session = session_factory(db_path)
-    body = {
-        "kind": "template",
-        "enable_layout": layout,
-        "force_decision": None,
-        "receipt_id": None,
-        "safety_rules_untouched": True,
+def simulate_layout_upgrade(layout: str, truth: list[dict], db_path: Path) -> dict:
+    truth_by_id = {row["receipt_id"]: row for row in truth}
+    events = []
+    last_proposal = None
+    for receipt_id in TRAINING_OVERRIDES[layout]:
+        item = truth_by_id[receipt_id]
+        print(
+            f"SIMULATED REVIEWER OVERRIDE {receipt_id}: "
+            f"original=review override={item['expected']} "
+            f"reason=enable layout {layout} after human check"
+        )
+        recorded = record_override(
+            receipt_id,
+            "review",
+            item["expected"],
+            f"SIMULATED REVIEWER OVERRIDE: enable layout {layout}",
+            db_path=db_path,
+            layout=layout,
+        )
+        events.append(
+            {
+                "kind": "simulated_reviewer_override",
+                "receipt_id": receipt_id,
+                "original": "review",
+                "override": item["expected"],
+                "proposal_id": recorded["proposal"]["id"],
+                "proposal_status": recorded["proposal"]["status"],
+            }
+        )
+        last_proposal = recorded["proposal"]
+    approval = None
+    if last_proposal and last_proposal["status"] == "pending_approval":
+        print(
+            f"SIMULATED REVIEWER APPROVAL proposal #{last_proposal['id']} "
+            f"for layout {layout}"
+        )
+        approval = approve_proposal(last_proposal["id"], db_path=db_path)
+        approval = {
+            "kind": "simulated_reviewer_approval",
+            "proposal_id": last_proposal["id"],
+            "status": approval["status"],
+        }
+    elif last_proposal:
+        print(
+            f"SIMULATED REVIEWER APPROVAL skipped: proposal "
+            f"#{last_proposal['id']} status={last_proposal['status']}"
+        )
+    return {
+        "layout": layout,
+        "training_overrides": list(TRAINING_OVERRIDES[layout]),
+        "events": events,
+        "approval": approval,
     }
-    with Session() as session:
-        proposal = Proposal(
-            kind="template",
-            body_json=json.dumps(body),
-            status="draft",
-            created_on=date.today().isoformat(),
-        )
-        session.add(proposal)
-        session.commit()
-        session.refresh(proposal)
-        proposal_id = proposal.id
-    # Replay uses evaluate_proposal, which checks historical receipt cases.
-    # Enabling a layout does not change historical A decisions, so we mark
-    # pending after a successful replay of the existing checker.
-    evaluated = evaluate_proposal(proposal_id, db_path=db_path)
-    if evaluated["status"] != "pending_approval":
-        raise RuntimeError(
-            f"layout {layout} proposal was not pending approval: {evaluated}"
-        )
-    approve_proposal(proposal_id, db_path=db_path)
-    return evaluated
 
 
 def write_report(out_dir: Path, payload: dict) -> None:
@@ -229,15 +287,32 @@ def write_report(out_dir: Path, payload: dict) -> None:
         f"source: {payload['source']}",
         f"mode: {payload['mode']}",
         "",
-        "| phase | layouts | accuracy | human-queue rate | false accepts |",
-        "| --- | --- | --- | --- | --- |",
+        "| phase | layouts | accuracy | held-out accuracy | human-queue rate | "
+        "false accepts | layout failures |",
+        "| --- | --- | --- | --- | --- | --- | --- |",
     ]
     for phase in payload["phases"]:
         m = phase["metrics"]
+        h = phase["held_out_metrics"]
         lines.append(
             f"| {phase['name']} | {','.join(m['enabled_layouts'])} | "
-            f"{m['accuracy']:.3f} | {m['human_queue_rate']:.3f} | {m['false_accepts']} |"
+            f"{m['accuracy']:.3f} | {h['accuracy']:.3f} | {m['human_queue_rate']:.3f} | "
+            f"{m['false_accepts']} | {m['layout_detection_failures']} |"
         )
+        fa = m["field_accuracy"]
+        lines.append(
+            f"| {phase['name']} fields |  | receipt {fa['receipt_no']:.3f} / "
+            f"note {fa['shipping_note_no']:.3f} / qty {fa['item_qty']:.3f} / "
+            f"signer {fa['signer_present_or_empty']:.3f} / date {fa['date']:.3f} |  |  |  |  |"
+        )
+    if payload.get("upgrades"):
+        lines.extend(["", "## Simulated reviewer actions", ""])
+        for upgrade in payload["upgrades"]:
+            lines.append(
+                f"- layout {upgrade['layout']}: training overrides "
+                f"{', '.join(upgrade['training_overrides'])}; "
+                f"approval={upgrade['approval']}"
+            )
     (out_dir / "results.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -261,31 +336,60 @@ def main() -> int:
     )
     truth = load_truth()
     db_path = out / "eval.db"
+    if db_path.exists():
+        db_path.unlink()
     out.mkdir(parents=True, exist_ok=True)
 
+    # Prior approved history for layout A comes from ground truth, and only
+    # the eval scorer is allowed to read that file.
+    seed_approved_history(
+        {row["receipt_id"]: row["expected"] for row in truth if row["layout"] == "A"},
+        db_path=db_path,
+        source="eval-seed-layout-A",
+    )
+
     phases = []
-    enabled = {"A"}
-    rows, metrics = run_phase(truth, args.source, live, enabled)
-    phases.append({"name": "layout A only", "metrics": metrics, "rows": rows})
+    upgrades = []
+    training_ids: set[str] = set()
 
-    propose_enable_layout("B", db_path)
-    enabled = {"A", "B"}
-    rows, metrics = run_phase(truth, args.source, live, enabled)
-    phases.append({"name": "after enabling B", "metrics": metrics, "rows": rows})
+    rows, metrics = run_phase(truth, args.source, live, db_path)
+    held_ids = {row["receipt_id"] for row in truth}
+    phases.append(
+        {
+            "name": "layout A only",
+            "metrics": metrics,
+            "held_out_metrics": score(rows, enabled_layouts(db_path), held_ids),
+            "rows": rows,
+        }
+    )
 
-    propose_enable_layout("C", db_path)
-    enabled = {"A", "B", "C"}
-    rows, metrics = run_phase(truth, args.source, live, enabled)
-    phases.append({"name": "after enabling C", "metrics": metrics, "rows": rows})
+    for layout, name in (("B", "after enabling B"), ("C", "after enabling C")):
+        upgrade = simulate_layout_upgrade(layout, truth, db_path)
+        upgrades.append(upgrade)
+        training_ids.update(upgrade["training_overrides"])
+        rows, metrics = run_phase(truth, args.source, live, db_path)
+        held_ids = {row["receipt_id"] for row in truth} - training_ids
+        phases.append(
+            {
+                "name": name,
+                "metrics": metrics,
+                "held_out_metrics": score(rows, enabled_layouts(db_path), held_ids),
+                "training_overrides": sorted(training_ids),
+                "rows": rows,
+            }
+        )
 
     payload = {
         "label": label,
         "source": args.source,
         "mode": "live" if live else "fake-llm",
+        "training_overrides": sorted(training_ids),
+        "upgrades": upgrades,
         "phases": phases,
     }
     write_report(out, payload)
     print(label)
+    print(f"training overrides: {', '.join(sorted(training_ids))}")
     print(f"wrote {out / 'results.json'} and {out / 'results.md'}")
     return 0
 
