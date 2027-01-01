@@ -30,3 +30,4 @@ data/email/vendors.json
 /summaries/*
 !/summaries/.gitkeep
 /data/receipts.db
+/eval/runs/

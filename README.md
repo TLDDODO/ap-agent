@@ -230,6 +230,15 @@ Live DeepSeek smoke (one text call; needs `DEEPSEEK_API_KEY` in `.env`):
 python scripts/smoke_deepseek.py
 ```
 
+Live Step-5 measurement (needs `DEEPSEEK_API_KEY`; one command per source):
+
+```bash
+python scripts/eval_receipts.py --source pdf --live
+python scripts/eval_receipts.py --source image --live
+```
+
+Each live run writes `eval/runs/live-pdf/` or `eval/runs/live-image/` (`results.json` and `results.md`).
+
 
 ```bash
 python scripts/precompute_decisions.py   # run the agent on all invoices, cache the decisions
