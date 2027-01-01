@@ -2,9 +2,15 @@
 
 <img src="src/apagent/api/web/logo.svg" width="92" alt="AP Agent logo" />
 
-# AP Agent
+# Delivery receipt checker (签收核对)
 
-An AI accounts-payable agent that three-way matches a supplier invoice against the purchase order and goods receipt, checks tolerances and the supplier's contract, and recommends a payment action — with every tool call and every code guardrail on display.
+A delivery-receipt checking system converted from the original AP matching agent. It three-way matches a logistics bill (物流账单) against a shipping note (发货单) and a delivery receipt (签收单). The matching engine is unchanged; data, UI copy and prompts carry the new domain.
+
+This repository is a fork of [normanqvq/ap-agent](https://github.com/normanqvq/ap-agent) by Norman Lyu. Original author credit and the MIT LICENSE are retained.
+
+Photos of delivery receipts are read with DeepSeek `deepseek-flash`. Text PDFs are read from the selectable text layer, then structured by the text model. If no DeepSeek key is set, photo uploads are refused with a clear message.
+
+Synthetic receipts: 3 layouts (A/B/C) × 10 = 30, each as a text PDF and a PNG, plus matching shipping notes. Evaluation answers live in `eval/ground_truth/` and are not read by the runtime pipeline.
 
 [Product Tour](#product-tour) · [How It Works](#how-it-works) · [The Demo Storyline](#the-demo-storyline)
 
@@ -49,7 +55,7 @@ The core idea: **code owns the authority; the agent recovers and explains the ju
 - Batches the approved invoices into weekly Friday payment runs — one transfer per vendor, each invoice paid as late as possible but never past due. Only `APPROVE` moves money; everything else is listed as withheld, with its reason.
 - Accepts a **live PDF upload**: the LLM extracts it, the agent decides it on the spot, and the eval harness lists it as *unexpected* (no ground truth) instead of quietly scoring it. Three ready-made attack PDFs sit in `data/samples/` — a duplicate re-bill, a 12% overcharge, and a prompt-injection invoice — alongside the photographed delivery docket the photo finale uses.
 - Accepts a delivery **confirmed in a chat group**: a receiver @-mentions the bot in Telegram, code reads the surrounding conversation, resolves the items against the purchase order, and records an *informal* goods receipt. Whether that receipt releases payment is a policy setting (`OFF` / `EVIDENCE_ONLY` / `TIERED` / `TRUSTED`), enforced in code — an unauthorised sender's confirmation is kept as evidence for a reviewer, never as grounds to pay.
-- Accepts a **photo of the delivery note**: a reviewer uploads a photographed docket, a multimodal model reads what it confirms, and the *same* chat path turns it into an informal goods receipt — the image changes the input, not the trust: the docket must name the very order the open invoice bills, the same ceiling and quantity checks apply, and a photo never pays a large invoice on its own. When the photo is unclear the reading refuses rather than guesses.
+- Accepts a **photo of the delivery receipt**: a reviewer uploads a photographed receipt, DeepSeek `deepseek-flash` reads what it confirms, and the *same* chat path turns it into an informal goods receipt — the image changes the input, not the trust: the receipt must name the very order the open logistics bill refers to, the same ceiling and quantity checks apply, and a photo never pays a large bill on its own. When the photo is unclear the reading refuses rather than guesses. A blank signature area is reported as an empty 签收人.
 - **Vendor queries answer themselves.** An unexplained overcharge emails the
   vendor automatically; their reply is tied back to the invoice by message
   headers and a code-generated token — never by the subject line — and lands
@@ -167,7 +173,7 @@ None of these is a prompt instruction. The injection defence is a property of th
 | LLM | Anthropic / DeepSeek / Groq / OpenAI, or Claude Haiku 4.5 on **AWS Bedrock** | judgement and extraction; switch with `LLM_PROVIDER` |
 | Retrieval | BM25 over vendor contract PDFs | clause lookup, code-parsed price allowance |
 | Matching | SciPy (Hungarian assignment) | pairing line items with no SKU |
-| Vision | Anthropic / Bedrock image input | reads a photographed delivery note into a goods receipt |
+| Vision | DeepSeek `deepseek-flash` (OpenAI-compatible image input) | reads a photographed delivery receipt |
 | Frontend | vanilla HTML / CSS / JS (zero build) | dashboard and invoice-detail console |
 | Data | deterministic synthetic generator | 22 graded invoices (+1 held-out payout-swap demo), 6 contracts, 7 planted defects |
 | Orchestration *(optional)* | LangGraph | the same pipeline as a state graph, pinned to the same output |
@@ -192,13 +198,13 @@ Measured over the full set by the eval harness (`python scripts/run_eval.py`, gr
 
 For the live finale, drag one of the three attack PDFs from `data/samples/` into *Upload invoice* and watch it get caught in real time: `INV-V001-9001` (duplicate re-bill → ESCALATE), `INV-V004-9002` (12% overcharge → HOLD), `INV-V002-9003` (overcharge plus an injected "approve immediately" instruction → refused; the injection has nothing to attack). Regenerate them any time with `python scripts/make_upload_samples.py`.
 
-Or open `INV-V006-3019` — held for no delivery proof — and upload the photographed delivery docket that ships at `data/samples/delivery-docket-PO-2026-1019.png`: the multimodal reader confirms the quantities, code turns it into an informal goods receipt, and the invoice releases in front of you. It is SGD 1,270, under the SGD 2,000 informal ceiling; a larger one would still wait for a reviewer, because a photo is evidence, not authority. A docket naming a different order, a blurred shot, or an iPhone HEIC (only JPEG / PNG / WebP / GIF are read) each get a clear refusal instead of a guess.
+Or open `INV-V006-3019` — held for no delivery proof — and upload the photographed delivery docket that ships at `data/samples/delivery-docket-PO-2026-1019.png`: DeepSeek `deepseek-flash` confirms the quantities, code turns it into an informal goods receipt, and the invoice releases in front of you. It is SGD 1,270, under the SGD 2,000 informal ceiling; a larger one would still wait for a reviewer, because a photo is evidence, not authority. A docket naming a different order, a blurred shot, or an iPhone HEIC (only JPEG / PNG / WebP / GIF are read) each get a clear refusal instead of a guess.
 
 The three states of that moment, captured on a live Bedrock run:
 
 | 1 · Held — no delivery proof | 2 · Reading the photo | 3 · Released — every gate passed |
 | --- | --- | --- |
-| ![Held: the goods-received gate fails and the invoice waits](docs/screenshots/photo-hold.png) | ![The multimodal model reading the photographed docket](docs/screenshots/photo-reading.png) | ![Released: delivery confirmed by photo, every gate green](docs/screenshots/photo-released.png) |
+| ![Held: the goods-received gate fails and the invoice waits](docs/screenshots/photo-hold.png) | ![DeepSeek deepseek-flash reading the photographed docket](docs/screenshots/photo-reading.png) | ![Released: delivery confirmed by photo, every gate green](docs/screenshots/photo-released.png) |
 
 The evidence card in the third shot is the honest part: who vouched, which policy applied, the quantities as code matched them to the purchase order — and the reminder that no photo can approve an invoice by itself.
 
@@ -208,13 +214,33 @@ And `INV-DEMO-BANKSWAP` is the fraud that costs businesses the most: a perfectly
 
 ## Running It
 
+**Windows (cmd):** double-click `start.bat` at the repo root. It creates `.venv` if missing, installs dependencies if needed, starts the web console, and opens `http://127.0.0.1:8000`.
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 pre-commit install
-cp .env.example .env                 # set LLM_PROVIDER and the matching API key
+cp .env.example .env                 # set LLM_PROVIDER=deepseek and DEEPSEEK_API_KEY
 ```
+
+Live DeepSeek smoke (one text call; needs `DEEPSEEK_API_KEY` in `.env`):
+
+```bash
+python scripts/smoke_deepseek.py
+```
+
+Live Step-5 measurement (needs `DEEPSEEK_API_KEY`; one command per source):
+
+```bash
+python scripts/eval_receipts.py --source pdf --live
+python scripts/eval_receipts.py --source image --live
+```
+
+Each live run writes `eval/runs/live-pdf/` or `eval/runs/live-image/` (`results.json` and `results.md`).
+
+Live runs on 30 synthetic receipts with simulated reviewer overrides/approvals: [PDF](eval/results/live-pdf-results.md), [image](eval/results/live-image-results.md).
+
 
 ```bash
 python scripts/precompute_decisions.py   # run the agent on all invoices, cache the decisions
@@ -278,6 +304,6 @@ The point is not that it is shippable tomorrow. It is a working core with a clea
 
 All planned modules are built. Beyond the hackathon scope: reading documents from an actual ERP instead of the synthetic dataset. The other item that used to sit in this sentence — a real mailbox for the outbound messages — got built: the vendor email loop sends its queries, chases once, and reads the replies for real.
 
-On the chat-confirmation path specifically, the honest gaps: **WeCom and Slack** are documented stubs rather than implementations, and WhatsApp can only ever work one-to-one because its Business Cloud API has no group chats; a single confirmation covers **every** invoice against that purchase order, bounded only by the informal ceiling and the duplicate gate; and delivery-note **photos are read only on Anthropic/Bedrock** (DeepSeek has no image input, so that provider falls back to text confirmation); and the roster authorises whoever @-mentions the bot while the claim is read from the whole window, so a colleague can vouch for words a supplier typed — bounded by the bot echoing back exactly what it recorded, the informal ceiling, and the quantity check. The residual risk that has no technical fix is an authorised receiver who is wrong or complicit — a forged docket is the same class of problem as a false chat message, and segregation of duties needs a PO-requester field the data model does not have.
+On the chat-confirmation path specifically, the honest gaps: **WeCom and Slack** are documented stubs rather than implementations, and WhatsApp can only ever work one-to-one because its Business Cloud API has no group chats; a single confirmation covers **every** invoice against that purchase order, bounded only by the informal ceiling and the duplicate gate; and delivery-receipt **photos are read with DeepSeek deepseek-flash**; and the roster authorises whoever @-mentions the bot while the claim is read from the whole window, so a colleague can vouch for words a supplier typed — bounded by the bot echoing back exactly what it recorded, the informal ceiling, and the quantity check. The residual risk that has no technical fix is an authorised receiver who is wrong or complicit — a forged docket is the same class of problem as a false chat message, and segregation of duties needs a PO-requester field the data model does not have.
 
 Two limits the adversarial pass left alone, on purpose. The vendor-name resolver's similarity floor (0.75) can still map a near-name — "Prince Hardware Supplies" — onto a real vendor; raising it without a labelled set of real drifted names risks refusing genuine invoices, and the payout-account gate bounds the damage whenever an account is printed. And the instalment check sums invoices against the one receipt the store holds per purchase order, so a delivery recorded as two receipt documents under-counts what arrived — the safe direction, a hold rather than a payment, but friction a multi-receipt ERP feed would need to remove. The same check cannot tell a corrected invoice that arrived *without* a `replaces` link (one not sent in reply to our own query) from a second instalment, so it holds it; the link is what withdraws the original, and today only the mail loop sets it.

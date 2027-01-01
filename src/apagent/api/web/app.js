@@ -77,7 +77,7 @@ function showLogin() {
   loginLayer.innerHTML = `
     <div class="login-card">
       <img src="/logo.svg" width="46" height="46" alt="" />
-      <h2>AP Agent</h2>
+      <h2>签收核对</h2>
       <p>Sign in to the review console</p>
       <input id="login-name" placeholder="Your name" maxlength="40" autocomplete="name" />
       <button class="btn primary" id="login-btn">Sign in</button>
@@ -121,7 +121,7 @@ function showLogin() {
 function renderUser(name) {
   const el = document.getElementById("user");
   el.innerHTML = `<div class="av">${esc(name[0].toUpperCase())}</div>
-    <div class="ud"><b>${esc(name)}</b><small>AP reviewer</small></div>
+    <div class="ud"><b>${esc(name)}</b><small>签收复核</small></div>
     <button class="iconbtn" id="logout" title="Sign out">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
     </button>`;
@@ -168,7 +168,7 @@ function composer({ to, subject, body, sendLabel, onSend }) {
 }
 
 // --- navigation ------------------------------------------------------------
-const VIEWS = { dashboard, invoices, pos, payments, outbox, analytics, settings };
+const VIEWS = { dashboard, invoices, pos, payments, outbox, analytics, settings, proposals };
 // A deferred "land on another page after the badge shows" timer. Any manual
 // navigation cancels it, so a user who clicks away is never yanked back.
 let pendingNav = null;
@@ -218,7 +218,7 @@ async function invoices() {
     const rows = list.filter(filter);
     view.innerHTML = `
       <div class="head">
-        <div><h1>Invoices</h1><div class="sub">${list.length} invoices · click a row for the full case</div></div>
+        <div><h1>物流账单</h1><div class="sub">${list.length} logistics bills · click a row for the full case</div></div>
       </div>
       <div class="chips">${FILTERS.map(([k, label, fn]) =>
         `<button class="chip ${k === active ? "on" : ""}" data-f="${k}">${label} (${list.filter(fn).length})</button>`).join("")}</div>
@@ -257,10 +257,10 @@ async function pos() {
     const rows = list.filter(FILTERS.find(([k]) => k === active)[2]);
     view.innerHTML = `
       <div class="head">
-        <div><h1>Purchase orders</h1><div class="sub">${list.length} POs screened for fat-finger typos the moment they load · ${flagged.length} flagged · advisory only, never blocks or edits</div></div>
+        <div><h1>发货单</h1><div class="sub">${list.length} shipping notes screened for fat-finger typos the moment they load · ${flagged.length} flagged · advisory only, never blocks or edits</div></div>
       </div>
       <div class="kpis">
-        <div class="card kpi"><div class="l">POs screened</div><div class="v num">${list.length}</div><div class="s">arithmetic self-check in code</div></div>
+        <div class="card kpi"><div class="l">发货单已筛查</div><div class="v num">${list.length}</div><div class="s">arithmetic self-check in code</div></div>
         <div class="card kpi ${flagged.length ? "warn" : "good"}"><div class="l">Flagged for review</div><div class="v num">${flagged.length}</div><div class="s">${flagged.length ? "a line does not add up" : "every PO adds up"}</div></div>
         <div class="card kpi good"><div class="l">False alarms</div><div class="v num">0</div><div class="s">zero on the historical set</div></div>
       </div>
@@ -304,7 +304,7 @@ async function poDetail(id) {
     : `<div class="card verdict"><div class="allgood">✓ Every line adds up · no fat-finger flag</div></div>`;
   view.innerHTML = `
     <div class="head">
-      <div><div class="crumb">Purchase orders / ${esc(c.po_id)}</div><h2>Purchase order detail</h2></div>
+      <div><div class="crumb">发货单 / ${esc(c.po_id)}</div><h2>Shipping note detail</h2></div>
       <div class="actions"><button class="btn" id="back">← Back</button></div>
     </div>
     <div class="card recon">
@@ -333,22 +333,22 @@ async function dashboard() {
   );
   view.innerHTML = `
     <div class="head">
-      <div><h1>Overview</h1><div class="sub">${m.total} invoices this week · ${needsHuman.length} awaiting a human</div></div>
+      <div><h1>总览</h1><div class="sub">${m.total} logistics bills this week · ${needsHuman.length} awaiting a human</div></div>
       <div class="actions">
-        <button class="btn" id="upload">Upload invoice</button>
+        <button class="btn" id="upload">Upload logistics bill</button>
         <input type="file" id="upfile" accept="application/pdf" hidden />
         <button class="btn primary" id="run"><span class="play"></span>Review next (${needsHuman.length})</button>
       </div>
     </div>
     <div class="kpis">
-      <div class="card kpi"><div class="l">STP rate</div><div class="v num">${m.stp_pct}%</div><div class="s">APPROVE / ${m.total} invoices</div></div>
+      <div class="card kpi"><div class="l">STP rate</div><div class="v num">${m.stp_pct}%</div><div class="s">APPROVE / ${m.total} logistics bills</div></div>
       <div class="card kpi"><div class="l">Touchless rate</div><div class="v num">${m.touchless_pct}%</div><div class="s">APPROVE + HOLD + EMAIL / ${m.total}</div></div>
       <div class="card kpi ${m.false_approve ? "warn" : "good"}"><div class="l">False approvals</div><div class="v num">${m.false_approve}</div><div class="s">${m.false_approve ? "Zero-tolerance · TARGET BROKEN" : "Zero-tolerance · on target"}</div></div>
       <div class="card kpi warn"><div class="l">Pending</div><div class="v num">${m.pending}</div><div class="s">Awaiting review</div></div>
     </div>
     <div class="grid">
       <div class="card">
-        <div class="card-h"><h3>Invoice queue</h3><a id="viewall">View all →</a></div>
+        <div class="card-h"><h3>物流账单队列</h3><a id="viewall">View all →</a></div>
         <div id="queue"></div>
       </div>
       <div class="card dist">
@@ -408,7 +408,7 @@ async function dashboard() {
       toast("Upload failed — network error");
     } finally {
       upBtn.disabled = false;
-      upBtn.textContent = "Upload invoice";
+      upBtn.textContent = "Upload logistics bill";
       upFile.value = "";
     }
   });
@@ -590,7 +590,7 @@ async function analytics() {
       <div><h1>Analytics</h1><div class="sub">Every number on this page is measured by the eval harness against the manifest ground truth — not asserted.</div></div>
     </div>
     <div class="kpis">
-      <div class="card kpi"><div class="l">STP rate</div><div class="v num">${m.stp_pct}%</div><div class="s">APPROVE / ${m.total} invoices</div></div>
+      <div class="card kpi"><div class="l">STP rate</div><div class="v num">${m.stp_pct}%</div><div class="s">APPROVE / ${m.total} logistics bills</div></div>
       <div class="card kpi"><div class="l">Touchless rate</div><div class="v num">${m.touchless_pct}%</div><div class="s">APPROVE + HOLD + EMAIL / ${m.total}</div></div>
       <div class="card kpi ${m.false_approve_count ? "warn" : "good"}"><div class="l">False approvals</div><div class="v num">${m.false_approve_count}</div><div class="s">${m.false_approve_count ? "Zero-tolerance · TARGET BROKEN" : "every planted defect blocked"}</div></div>
       <div class="card kpi"><div class="l">Friction</div><div class="v num">${m.friction_count}</div><div class="s">payable but held — safe, costs STP</div></div>
@@ -735,7 +735,7 @@ function chatEvidenceCard(c) {
           <span class="num">${esc(m.sent_at.replace("T", " "))}</span></div>
           <div class="said-t">${esc(m.text)}</div></div>`).join("")
     : isPhoto
-      ? `<div class="said-none">Read from a photo of the delivery note. The image was read by a multimodal model, then discarded.</div>`
+      ? `<div class="said-none">Read from a photo of the delivery receipt. The image was read by DeepSeek deepseek-flash, then discarded.</div>`
       : `<div class="said-none">The conversation is not in this session's buffer.</div>`;
   const read = ev.lines.map((l) =>
     `<li><span class="num">${l.qty}</span> × ${esc(l.sku || l.description)}</li>`).join("");
@@ -877,7 +877,7 @@ function renderDetail(c) {
 
   view.innerHTML = `
     <div class="head">
-      <div><div class="crumb">Invoices / ${esc(c.invoice_id)}</div><h2>Invoice detail</h2></div>
+      <div><div class="crumb">物流账单 / ${esc(c.invoice_id)}</div><h2>Logistics bill detail</h2></div>
       <div class="actions">
         ${dec && dec.action === "APPROVE"
           ? (c.human_review === "confirmed"
@@ -957,7 +957,7 @@ function renderDetail(c) {
   // A signed-in reviewer uploads a photo of the delivery note. It runs the
   // exact chat pipeline (extract -> resolve -> grn_gate), so a blurry photo or
   // a short delivery leaves the invoice held; only a clean, covered receipt
-  // releases it. The image is read by a multimodal model, then discarded.
+  // releases it. The image is read by DeepSeek deepseek-flash, then discarded.
   // Build a fresh <input> per click, so a failed upload can be retried. It is
   // parked inside #view, not on <body>: Safari and Firefox fire no change
   // event when the picker is cancelled, and an input the next render sweeps
@@ -1047,6 +1047,51 @@ async function rerun(id, btn) {
   } catch (e) {
     btn.disabled = false; btn.textContent = "Re-run (failed, retry)";
   }
+}
+
+async function proposals() {
+  const [queue, items] = await Promise.all([
+    api("/api/receipts/review"),
+    api("/api/receipts/proposals"),
+  ]);
+  const reviewRows = queue.map((q) =>
+    `<div class="row"><b>${esc(q.receipt_id)}</b> ${esc(q.reason)}
+      <button data-override="${esc(q.receipt_id)}">Override to pass</button></div>`
+  ).join("") || "<p>Review queue is empty.</p>";
+  const propRows = items.map((p) =>
+    `<div class="row"><b>#${p.id}</b> ${esc(p.status)}
+      ${p.status === "pending_approval" ? `<button data-approve="${p.id}">Approve</button>` : ""}
+      ${p.status === "approved" ? `<button data-rollback="${p.id}">Rollback</button>` : ""}
+    </div>`
+  ).join("") || "<p>No proposals yet.</p>";
+  view.innerHTML = `<div class="hd"><div><h1>人工复核与规则审批</h1>
+    <div class="sub">覆盖决定会生成回归用例；规则只有在你点 Approve 后才生效，并可一键回滚。</div></div></div>
+    <div class="card"><h3>Review queue</h3>${reviewRows}</div>
+    <div class="card"><h3>Proposals</h3>${propRows}</div>`;
+  view.querySelectorAll("[data-override]").forEach((btn) =>
+    btn.addEventListener("click", async () => {
+      await api("/api/receipts/override", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          receipt_id: btn.dataset.override,
+          original_decision: "review",
+          override_decision: "pass",
+          reason: "reviewer override from console",
+        }),
+      });
+      proposals();
+    }));
+  view.querySelectorAll("[data-approve]").forEach((btn) =>
+    btn.addEventListener("click", async () => {
+      await api(`/api/receipts/proposals/${btn.dataset.approve}/approve`, { method: "POST" });
+      proposals();
+    }));
+  view.querySelectorAll("[data-rollback]").forEach((btn) =>
+    btn.addEventListener("click", async () => {
+      await api(`/api/receipts/proposals/${btn.dataset.rollback}/rollback`, { method: "POST" });
+      proposals();
+    }));
 }
 
 // --- boot: restore the session or ask for a sign-in -------------------------

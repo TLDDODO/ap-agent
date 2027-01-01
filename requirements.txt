@@ -10,6 +10,7 @@ scipy
 pulp
 pdfplumber
 reportlab
+pillow
 httpx
 fastapi
 python-multipart

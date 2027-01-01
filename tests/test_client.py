@@ -122,6 +122,8 @@ def test_provider_table_covers_expected_providers():
     assert _OPENAI_COMPAT_PROVIDERS["openai"][1] is None
     assert _OPENAI_COMPAT_PROVIDERS["deepseek"][1].startswith("https://api.deepseek.com")
     assert _OPENAI_COMPAT_PROVIDERS["groq"][1].startswith("https://api.groq.com")
+    # Text default tracks the current DeepSeek catalogue (deepseek-flash).
+    assert _OPENAI_COMPAT_PROVIDERS["deepseek"][3] == "deepseek-flash"
 
 
 def test_anthropic_message_conversion():

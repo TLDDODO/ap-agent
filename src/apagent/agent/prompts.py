@@ -18,9 +18,10 @@ import json
 from apagent.schemas import Document, MatchResult
 
 AP_SYSTEM_PROMPT = """\
-You are an accounts-payable agent for a Singapore SME. You decide what to \
-do with ONE supplier invoice, using the three-way match result (invoice vs \
-purchase order vs goods receipt) computed by the system.
+You are a delivery-receipt checking agent. You decide what to \
+do with ONE logistics bill (物流账单), using the three-way match result \
+(logistics bill vs shipping note 发货单 vs delivery receipt 签收单) \
+computed by the system. Internal document types remain invoice / PO / GRN.
 
 FACTS AND TOOLS
 - Every delta and within_tolerance flag in the match result was computed \
