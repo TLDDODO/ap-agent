@@ -208,13 +208,24 @@ And `INV-DEMO-BANKSWAP` is the fraud that costs businesses the most: a perfectly
 
 ## Running It
 
+This repository is a fork of [normanqvq/ap-agent](https://github.com/normanqvq/ap-agent) by Norman Lyu. Original author credit and the MIT LICENSE are retained.
+
+**Windows (cmd):** double-click `start.bat` at the repo root. It creates `.venv` if missing, installs dependencies if needed, starts the web console, and opens `http://127.0.0.1:8000`.
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 pre-commit install
-cp .env.example .env                 # set LLM_PROVIDER and the matching API key
+cp .env.example .env                 # set LLM_PROVIDER=deepseek and DEEPSEEK_API_KEY
 ```
+
+Live DeepSeek smoke (one text call; needs `DEEPSEEK_API_KEY` in `.env`):
+
+```bash
+python scripts/smoke_deepseek.py
+```
+
 
 ```bash
 python scripts/precompute_decisions.py   # run the agent on all invoices, cache the decisions

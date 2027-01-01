@@ -75,7 +75,12 @@ if _env_file.exists():
 # default model). A dict instead of if/elif so adding a provider is one line and
 # the test suite can assert the table directly.
 _OPENAI_COMPAT_PROVIDERS = {
-    "deepseek": ("DEEPSEEK_API_KEY", "https://api.deepseek.com", "DEEPSEEK_MODEL", "deepseek-chat"),
+    "deepseek": (
+        "DEEPSEEK_API_KEY",
+        "https://api.deepseek.com",
+        "DEEPSEEK_MODEL",
+        "deepseek-flash",
+    ),
     "groq": (
         "GROQ_API_KEY",
         "https://api.groq.com/openai/v1",
